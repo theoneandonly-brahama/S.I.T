@@ -399,7 +399,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
 
-      - name: Gate 9 — Mutation testing (pure-logic scope)
+      - name: Gate 9 — Mutation testing (logic and decision-guard scope)
         id: gate9
         run: |
           cd apps/api
@@ -425,7 +425,7 @@ jobs:
             echo ""
             echo "| Scope | Status |"
             echo "|-------|--------|"
-            echo "| token.service + password.service + upload.constants | ${{ steps.gate9.outcome == 'success' && 'passed' || 'failed — see log' }} |"
+            echo "| token.service + password.service + upload.constants + verification domain + review decision guard | ${{ steps.gate9.outcome == 'success' && 'passed' || 'failed — see log' }} |"
             echo ""
             echo "Gate 9 is blocking: Stryker exits non-zero when the mutation score falls below the configured break threshold (80%)."
           } >> "$GITHUB_STEP_SUMMARY"

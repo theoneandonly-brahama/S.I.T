@@ -3,7 +3,7 @@
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
   "vitest": {
-    "configFile": "vitest.config.ts"
+    "configFile": "vitest.mutation.config.ts"
   },
   "coverageAnalysis": "perTest",
   "ignoreStatic": true,
@@ -11,7 +11,9 @@
   "mutate": [
     "src/auth/token.service.ts",
     "src/auth/password.service.ts",
-    "src/upload/upload.constants.ts"
+    "src/upload/upload.constants.ts",
+    "src/verification/verification-request.domain.ts",
+    "src/verification/verification-review.service.ts"
   ],
   "reporters": ["clear-text"],
   "thresholds": {

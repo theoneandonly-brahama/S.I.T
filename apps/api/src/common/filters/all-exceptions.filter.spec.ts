@@ -46,4 +46,30 @@ describe('AllExceptionsFilter', () => {
       consoleError.mockRestore();
     }
   });
+
+  it('redacts restricted fields from unknown-error logs', () => {
+    const { host } = createHost();
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const error = Object.assign(new Error('unexpected'), {
+      passwordHash: 'secret-hash',
+      detail: 'private detail',
+    });
+
+    try {
+      new AllExceptionsFilter().catch(error, host);
+
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      const logArgs = consoleError.mock.calls[0] as unknown[];
+      expect(logArgs[1]).toEqual({
+        name: 'Error',
+        message: 'unexpected',
+        passwordHash: '[REDACTED]',
+        detail: '[REDACTED]',
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });

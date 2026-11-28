@@ -17,6 +17,18 @@ export const PROFILE_PHOTO_MAX_SIZE = 2 * 1024 * 1024;
 export const PROFILE_CV_MAX_SIZE = 5 * 1024 * 1024;
 export const PROFILE_CREDENTIAL_MAX_SIZE = 5 * 1024 * 1024;
 
+// Verification documents use the same content policy as profile credentials:
+// the slot decides identity versus diploma, not the accepted file formats.
+export const VERIFICATION_IDENTITY_MIME_TYPES = PROFILE_CREDENTIAL_MIME_TYPES;
+export const VERIFICATION_DIPLOMA_MIME_TYPES = PROFILE_CREDENTIAL_MIME_TYPES;
+export const VERIFICATION_IDENTITY_MAX_SIZE = PROFILE_CREDENTIAL_MAX_SIZE;
+export const VERIFICATION_DIPLOMA_MAX_SIZE = PROFILE_CREDENTIAL_MAX_SIZE;
+
+// Organization logos are public showcase assets. Keep the same raster image
+// policy as profile photos until a later step needs a dedicated logo format.
+export const ORGANIZATION_LOGO_MIME_TYPES = PROFILE_PHOTO_MIME_TYPES;
+export const ORGANIZATION_LOGO_MAX_SIZE = PROFILE_PHOTO_MAX_SIZE;
+
 /**
  * Checks that the first bytes of a file buffer match the magic-byte
  * signature of its declared MIME type (E1-US2.b content validation).
@@ -64,4 +76,37 @@ export function matchesMimeMagic(buffer: Buffer, mimeType: string): boolean {
     default:
       return false;
   }
+}
+
+export function readImageDimensions(buffer: Buffer, mimeType: string): { width: number; height: number } | null {
+  if (mimeType === 'image/png') {
+    // PNG IHDR: signature (8) + length (4) + type (4) + width (4) + height (4)
+    if (buffer.length < 24) return null;
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+  }
+  if (mimeType === 'image/jpeg') {
+    // JPEG SOF markers: C0,C1,C2 (baseline/progressive etc.) contain dimensions.
+    let i = 2; // skip SOI
+    while (i + 9 < buffer.length) {
+      if (buffer[i] !== 0xff) { i++; continue; }
+      const marker = buffer[i + 1];
+      const len = buffer.readUInt16BE(i + 2);
+      if (len < 2) return null;
+      const isSof = marker >= 0xc0 && marker <= 0xc3 || marker >= 0xc5 && marker <= 0xc7 || marker >= 0xc9 && marker <= 0xcb || marker >= 0xcd && marker <= 0xcf;
+      if (isSof) {
+        if (i + 8 >= buffer.length) return null;
+        const height = buffer.readUInt16BE(i + 5);
+        const width = buffer.readUInt16BE(i + 7);
+        return { width, height };
+      }
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+
+export function isSquareImage(buffer: Buffer, mimeType: string): boolean {
+  const dims = readImageDimensions(buffer, mimeType);
+  return !!dims && dims.width > 0 && dims.width === dims.height;
 }

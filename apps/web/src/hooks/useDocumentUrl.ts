@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ApiError, downloadUpload } from '../api/client.ts';
+import {
+  ApiError,
+  downloadReviewEvidence,
+  downloadUpload,
+} from '../api/client.ts';
 import { loadSession } from '../auth/session.ts';
-import type { DocumentMetadata } from '../lib/documents.ts';
+import type { PreviewDocument } from '../lib/documents.ts';
 
 export interface DocumentUrlState {
   url?: string;
@@ -11,19 +15,26 @@ export interface DocumentUrlState {
 
 /**
  * Fetches a protected upload with the access token and exposes a local
- * object URL. The URL is revoked when the file changes or the component
- * unmounts, so previews do not leak blob handles.
+ * object URL. Owned documents use their storage key; reviewer evidence uses
+ * the request-bound content route. The URL is revoked when the file changes
+ * or the component unmounts, so previews do not leak blob handles.
  */
 export function useDocumentUrl(
-  file?: DocumentMetadata | null
+  file?: PreviewDocument | null
 ): DocumentUrlState {
   const storageKey = file?.storageKey;
+  const reviewRequestId = file?.reviewAccess?.requestId;
+  const reviewUploadId = file?.reviewAccess?.uploadId;
+  const accessKey =
+    reviewRequestId && reviewUploadId
+      ? `review:${reviewRequestId}:${reviewUploadId}`
+      : storageKey;
   const [state, setState] = useState<DocumentUrlState>({
-    loading: Boolean(storageKey),
+    loading: Boolean(accessKey),
   });
 
   useEffect(() => {
-    if (!storageKey) {
+    if (!accessKey) {
       setState({ loading: false });
       return;
     }
@@ -49,7 +60,16 @@ export function useDocumentUrl(
     let objectUrl: string | undefined;
     setState({ loading: true });
 
-    downloadUpload(session.tokens.accessToken, storageKey)
+    const load =
+      reviewRequestId && reviewUploadId
+        ? downloadReviewEvidence(
+            session.tokens.accessToken,
+            reviewRequestId,
+            reviewUploadId
+          )
+        : downloadUpload(session.tokens.accessToken, storageKey as string);
+
+    load
       .then((blob) => {
         if (cancelled) {
           return;
@@ -76,7 +96,7 @@ export function useDocumentUrl(
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [storageKey]);
+  }, [accessKey, reviewRequestId, reviewUploadId, storageKey]);
 
   return state;
 }

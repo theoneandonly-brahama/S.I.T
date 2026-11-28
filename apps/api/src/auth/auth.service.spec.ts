@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import argon2 from 'argon2';
 import { AuthService } from './auth.service.js';
@@ -7,8 +7,14 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { SessionService } from '../session/session.service.js';
 import { PasswordService } from './password.service.js';
 import { TokenService } from './token.service.js';
+import { ConfirmationTokenService } from '../confirmation-token/confirmation-token.service.js';
+import { ConfirmationDeliveryService } from '../confirmation-token/confirmation-delivery.service.js';
 
 describe('AuthService', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('returns account id and email on successful authentication', async () => {
     const accountService = {
       findByEmail: vi.fn().mockResolvedValue({
@@ -274,6 +280,55 @@ describe('AuthService', () => {
     expect(result.account.isVerified).toBe(false);
     expect(typeof result.confirmation.token).toBe('string');
     expect(result.confirmation.expiresAt).toBeInstanceOf(Date);
+    expect(confirmationDeliveryService.deliver).toHaveBeenCalledWith(
+      'new@test.com',
+      'token-123'
+    );
+  });
+
+  it('delivers registration mail but omits the token in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const accountService = {
+      findByEmail: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({
+        id: '1',
+        email: 'new@test.com',
+        isVerified: false,
+      }),
+    } as unknown as AccountService;
+    const prismaService = {} as unknown as PrismaService;
+    const sessionService = {} as unknown as SessionService;
+    const passwordService = {
+      hash: vi.fn(),
+      verify: vi.fn(),
+    } as unknown as PasswordService;
+    const tokenService = {} as unknown as TokenService;
+    const confirmationTokenService = {
+      create: vi
+        .fn()
+        .mockResolvedValue({ token: 'token-123', expiresAt: new Date() }),
+    } as unknown as ConfirmationTokenService;
+    const confirmationDeliveryService = {
+      deliver: vi.fn(),
+    } as unknown as ConfirmationDeliveryService;
+
+    const service = new AuthService(
+      accountService,
+      prismaService,
+      sessionService,
+      passwordService,
+      tokenService,
+      confirmationTokenService,
+      confirmationDeliveryService
+    );
+
+    const result = await service.register('new@test.com', 'pass');
+    expect(result.confirmation.token).toBeUndefined();
+    expect(result.confirmation.expiresAt).toBeInstanceOf(Date);
+    expect(confirmationDeliveryService.deliver).toHaveBeenCalledWith(
+      'new@test.com',
+      'token-123'
+    );
   });
 
   it('does not create a confirmation token when account creation fails', async () => {

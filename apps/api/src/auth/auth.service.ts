@@ -76,9 +76,9 @@ export class AuthService {
    * E1-US1: registers an inactive account and creates its email-confirmation token.
    *
    * No session is issued here: E1-US1 requires the address to be confirmed
-   * before login. The plaintext token is returned for the development
-   * delivery path; a production adapter must email it instead and return only
-   * a generic acknowledgement.
+   * before login. The token is always delivered through the mail carrier.
+   * Development and test keep it in the response so the direct confirmation
+   * step remains available; production omits it and relies on the message.
    *
    * Anti-enumeration: the response is identical whether the address already
    * exists or not — no 409 is ever returned. If the account already exists,
@@ -94,7 +94,7 @@ export class AuthService {
       isVerified: boolean;
     };
     confirmation: {
-      token: string;
+      token?: string;
       expiresAt: Date;
     };
   }> {
@@ -108,7 +108,15 @@ export class AuthService {
 
     const confirmation = await this.confirmationTokenService.create(account.id);
 
-    return { account, confirmation };
+    await this.confirmationDeliveryService.deliver(email, confirmation.token);
+
+    const token =
+      process.env.NODE_ENV === 'production' ? undefined : confirmation.token;
+
+    return {
+      account,
+      confirmation: { token, expiresAt: confirmation.expiresAt },
+    };
   }
 
   /**

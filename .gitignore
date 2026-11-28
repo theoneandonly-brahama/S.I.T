@@ -90,3 +90,12 @@ sit_journey.mjs
 .vscode/
 .envrc.local
 junit.xml
+
+# Project-untracked personal artifacts
+3035039.jpg
+
+# Local dev seed script and media (personal testing, not project artifact)
+scripts/
+
+# Release-2 migration in development (not required for Release 1 pipelines)
+apps/api/prisma/migrations/20261113173000_upload_checksum/

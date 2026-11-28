@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsString } from 'class-validator';
 
 /**
@@ -7,6 +8,10 @@ import { IsString } from 'class-validator';
  * - token: required, non-empty string
  */
 export class VerifyTokenDto {
+  @ApiProperty({
+    description: 'The confirmation token from the link.',
+    example: 'opaque-confirmation-token',
+  })
   @IsString()
   token: string;
 }

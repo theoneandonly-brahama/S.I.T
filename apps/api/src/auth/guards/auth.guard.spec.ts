@@ -4,6 +4,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { JwtAuthGuard } from './auth.guard.js';
 import { AccountService } from '../../account/account.service.js';
 import { TokenService } from '../token.service.js';
@@ -106,6 +107,7 @@ describe('JwtAuthGuard', () => {
       findById: vi.fn().mockResolvedValue({
         id: '1',
         email: 'a@b.com',
+        role: Role.STUDENT,
         isVerified: true,
         isBanned: false,
       }),
@@ -121,6 +123,10 @@ describe('JwtAuthGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(request.user).toEqual({ sub: '1', email: 'a@b.com' });
+    expect(request.user).toEqual({
+      sub: '1',
+      email: 'a@b.com',
+      role: Role.STUDENT,
+    });
   });
 });

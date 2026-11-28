@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import {
   buttonClass,
   type ButtonSize,
@@ -12,15 +12,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Shared button primitive; variant/size map onto the design tokens. */
-export default function Button({
-  variant = 'primary',
-  size = 'md',
-  block = false,
-  className = '',
-  ...props
-}: ButtonProps) {
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'primary', size = 'md', block = false, className = '', ...props },
+  ref
+) {
   return (
     <button
+      ref={ref}
       className={buttonClass(
         variant,
         size,
@@ -29,4 +27,6 @@ export default function Button({
       {...props}
     />
   );
-}
+});
+
+export default Button;

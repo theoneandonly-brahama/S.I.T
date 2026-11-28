@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { UploadService } from '../upload/upload.service.js';
 import {
   ProfileResponseDto,
   ProfileDocumentDto,
@@ -40,6 +41,10 @@ interface ProfileRecord {
   lastName: string;
   diploma: string | null;
   university: string | null;
+  nationality: string | null;
+  studyLevel: string | null;
+  maxBudgetTnd: Prisma.Decimal | number | null;
+  interests: string[] | null;
   skills: string[] | null;
   links: string[] | null;
   curriculum: Prisma.JsonValue | null;
@@ -74,7 +79,10 @@ const PROFILE_INCLUDE = {
 
 @Injectable()
 export class ProfileService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(UploadService) private readonly uploads: UploadService
+  ) {}
 
   /**
    * Creates a profile for an account. Enforces one-profile-per-account
@@ -103,6 +111,10 @@ export class ProfileService {
         lastName: dto.lastName,
         diploma: dto.diploma,
         university: dto.university,
+        nationality: dto.nationality,
+        studyLevel: dto.studyLevel,
+        maxBudgetTnd: dto.maxBudgetTnd,
+        interests: Array.isArray(dto.interests) ? dto.interests : [],
         skills: Array.isArray(dto.skills) ? dto.skills : [],
         links: Array.isArray(dto.links) ? dto.links : [],
         curriculum: this.toCurriculumJson(dto.curriculum),
@@ -177,6 +189,10 @@ export class ProfileService {
     if (dto.lastName !== undefined) data.lastName = dto.lastName;
     if (dto.diploma !== undefined) data.diploma = dto.diploma;
     if (dto.university !== undefined) data.university = dto.university;
+    if (dto.nationality !== undefined) data.nationality = dto.nationality;
+    if (dto.studyLevel !== undefined) data.studyLevel = dto.studyLevel;
+    if (dto.maxBudgetTnd !== undefined) data.maxBudgetTnd = dto.maxBudgetTnd;
+    if (Array.isArray(dto.interests)) data.interests = dto.interests;
     if (Array.isArray(dto.skills)) data.skills = dto.skills;
     if (Array.isArray(dto.links)) data.links = dto.links;
     if (Array.isArray(dto.curriculum)) {
@@ -235,12 +251,26 @@ export class ProfileService {
     accountId: string,
     dto: DocumentFields
   ): Promise<void> {
+    const requestedIds = [
+      dto.photoUploadId,
+      dto.cvUploadId,
+      dto.diplomaUploadId,
+      ...(dto.certificationUploadIds ?? []),
+    ].filter((id): id is string => typeof id === 'string' && id.length > 0);
+
+    if (requestedIds.length === 0) {
+      return;
+    }
+
+    // Ownership is enforced in the owning module's query; this profile module
+    // never reads the upload table directly. The returned references carry no
+    // storage keys or original filenames.
+    const uploads = await this.uploads.findOwnedByIds(accountId, requestedIds);
+    const byId = new Map(uploads.map((upload) => [upload.id, upload]));
+
     if (dto.photoUploadId) {
-      const upload = await this.prisma.upload.findUnique({
-        where: { id: dto.photoUploadId },
-      });
       this.assertDocument(
-        upload,
+        byId.get(dto.photoUploadId),
         accountId,
         PROFILE_PHOTO_MIME_TYPES,
         PROFILE_PHOTO_MAX_SIZE,
@@ -249,11 +279,8 @@ export class ProfileService {
     }
 
     if (dto.cvUploadId) {
-      const upload = await this.prisma.upload.findUnique({
-        where: { id: dto.cvUploadId },
-      });
       this.assertDocument(
-        upload,
+        byId.get(dto.cvUploadId),
         accountId,
         PROFILE_CV_MIME_TYPES,
         PROFILE_CV_MAX_SIZE,
@@ -262,11 +289,8 @@ export class ProfileService {
     }
 
     if (dto.diplomaUploadId) {
-      const upload = await this.prisma.upload.findUnique({
-        where: { id: dto.diplomaUploadId },
-      });
       this.assertDocument(
-        upload,
+        byId.get(dto.diplomaUploadId),
         accountId,
         PROFILE_CREDENTIAL_MIME_TYPES,
         PROFILE_CREDENTIAL_MAX_SIZE,
@@ -274,21 +298,14 @@ export class ProfileService {
       );
     }
 
-    const certificationIds = dto.certificationUploadIds;
-    if (certificationIds && certificationIds.length > 0) {
-      const uploads = await this.prisma.upload.findMany({
-        where: { id: { in: certificationIds } },
-      });
-      const byId = new Map(uploads.map((upload) => [upload.id, upload]));
-      for (const id of certificationIds) {
-        this.assertDocument(
-          byId.get(id),
-          accountId,
-          PROFILE_CREDENTIAL_MIME_TYPES,
-          PROFILE_CREDENTIAL_MAX_SIZE,
-          'certification'
-        );
-      }
+    for (const id of dto.certificationUploadIds ?? []) {
+      this.assertDocument(
+        byId.get(id),
+        accountId,
+        PROFILE_CREDENTIAL_MIME_TYPES,
+        PROFILE_CREDENTIAL_MAX_SIZE,
+        'certification'
+      );
     }
   }
 
@@ -365,6 +382,10 @@ export class ProfileService {
       lastName: profile.lastName,
       diploma: profile.diploma ?? undefined,
       university: profile.university ?? undefined,
+      nationality: profile.nationality ?? undefined,
+      studyLevel: profile.studyLevel ?? undefined,
+      maxBudgetTnd: profile.maxBudgetTnd != null ? Number(profile.maxBudgetTnd) : undefined,
+      interests: profile.interests ?? [],
       skills: profile.skills ?? [],
       links: profile.links ?? [],
       curriculum: Array.isArray(profile.curriculum)

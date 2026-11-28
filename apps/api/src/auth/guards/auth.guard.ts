@@ -51,6 +51,7 @@ export class JwtAuthGuard {
       request.user = {
         sub: account.id,
         email: account.email,
+        role: account.role,
       };
       return true;
     } catch (err) {

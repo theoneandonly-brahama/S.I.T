@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDocumentUrl } from '../../hooks/useDocumentUrl.ts';
-import type { DocumentMetadata } from '../../lib/documents.ts';
+import type { PreviewDocument } from '../../lib/documents.ts';
 import { CloseIcon } from '../ui/Icons.tsx';
 
 interface DocumentPreviewDialogProps {
-  document: DocumentMetadata;
+  document: PreviewDocument;
   onClose: () => void;
 }
 
 /**
- * In-page preview for an attached or uploaded document. The API's
- * download route is JWT-guarded, so the file is fetched as a Blob and
- * displayed through an object URL; PDFs use the browser's built-in
- * viewer. A plain link remains available as a fallback.
+ * In-page preview for an owned document or reviewer evidence. The access
+ * route is JWT-guarded, so the file is fetched as a Blob and displayed through
+ * an object URL; PDFs use the browser's built-in viewer. A plain link remains
+ * available as a fallback.
  */
 export default function DocumentPreviewDialog({
   document,

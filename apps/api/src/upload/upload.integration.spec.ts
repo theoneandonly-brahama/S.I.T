@@ -13,7 +13,7 @@ import { AppModule } from '../app.module.js';
 import { configureApp } from '../common/configure-app.js';
 import { PROFILE_PHOTO_MAX_SIZE } from './upload.constants.js';
 
-describe('Upload endpoints (integration, real PostgreSQL + disk)', () => {
+describe('Upload endpoints (integration, real PostgreSQL + S3)', () => {
   let app: INestApplication;
   let server: ReturnType<INestApplication['getHttpServer']>;
 
@@ -142,12 +142,14 @@ describe('Upload endpoints (integration, real PostgreSQL + disk)', () => {
     expect(intruderList.body).toHaveLength(0);
   });
 
-  it('GET /upload/:key/signed-access returns a time-limited token', async () => {
+  it('GET /upload/:key/signed-access returns a provider pre-signed URL', async () => {
     const res = await request(server)
       .get(`/upload/${storageKey}/signed-access`)
       .set('Authorization', `Bearer ${ownerToken}`)
       .expect(200);
-    expect(typeof res.body.accessToken).toBe('string');
+    expect(typeof res.body.downloadUrl).toBe('string');
+    expect(res.body.downloadUrl).toContain('X-Amz-Expires=900');
+    expect(res.body).not.toHaveProperty('accessToken');
     expect(new Date(res.body.expiresAt).getTime()).toBeGreaterThan(Date.now());
   });
 

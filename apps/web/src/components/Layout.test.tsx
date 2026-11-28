@@ -55,19 +55,19 @@ describe('Layout navigation', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it('shows only Get started to anonymous visitors', () => {
+  it('shows sign in and create account to anonymous visitors', () => {
     renderLayout();
 
-    const links = screen.getAllByRole('link', { name: /get started/i });
-    expect(links.length).toBeGreaterThanOrEqual(1);
-    for (const link of links) {
-      expect(link.getAttribute('href')).toBe('/register');
-    }
+    expect(screen.getAllByRole('link', { name: /sign in/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /create account/i }).length).toBeGreaterThanOrEqual(1);
 
-    expect(screen.queryByRole('link', { name: /^sign in$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^profile$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^documents$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^settings$/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^programs$/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^opportunities$/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^offers$/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^scholarships$/i })).toBeNull();
     expect(
       screen.queryByRole('button', { name: /switch to .* mode/i })
     ).toBeNull();

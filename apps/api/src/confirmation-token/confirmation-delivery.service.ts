@@ -1,39 +1,59 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { MailCarrierService } from '../mail/mail-carrier.service.js';
 
 /**
  * ConfirmationDeliveryService is the seam between token issuance and the
- * channel that tells the user about it.
+ * outgoing mail boundary.
  *
- * No mail provider is configured in this prototype:
- * - development: the token is logged so the flow can be exercised locally;
- * - test: delivery is silent (tests capture it through this service);
- * - production: a warning is logged without the token. A real deployment
- *   must replace this class with a mail adapter.
- *
- * Implementations must not throw: callers return the same generic response
- * whether or not an account exists, so a delivery failure must not become an
- * account-enumeration signal.
+ * The carrier chooses the transport: a local sink in development and tests,
+ * or SMTP in production. The carrier contains delivery failures, so
+ * registration and resend keep their uniform responses whether or not an
+ * account exists.
  */
 @Injectable()
 export class ConfirmationDeliveryService {
-  private readonly logger = new Logger(ConfirmationDeliveryService.name);
+  private readonly confirmationUrl: URL;
+
+  constructor(
+    @Inject(MailCarrierService)
+    private readonly mailCarrier: MailCarrierService
+  ) {
+    this.confirmationUrl = buildConfirmationUrl();
+  }
 
   async deliver(email: string, token: string): Promise<void> {
-    if (process.env.NODE_ENV === 'production') {
-      // Never log the token in production. The warning is intentionally
-      // generic and contains neither the address nor the token.
-      this.logger.warn(
-        'Confirmation delivery is not configured; the token was not sent.'
-      );
-      return;
-    }
+    const link = new URL(this.confirmationUrl);
+    link.searchParams.set('token', token);
 
-    if (process.env.NODE_ENV === 'test') {
-      // The integration suite observes this method directly; keeping the
-      // test run silent avoids printing confirmation tokens in CI logs.
-      return;
-    }
+    await this.mailCarrier.send({
+      to: email,
+      subject: 'Confirm your S.I.T account',
+      text: [
+        `Confirm your S.I.T account: ${link.toString()}`,
+        '',
+        `If the link does not work, use this token: ${token}`,
+        'If you did not create this account, ignore this message.',
+      ].join('\n'),
+    });
+  }
+}
 
-    this.logger.log(`Confirmation token for ${email}: ${token}`);
+/**
+ * Production mail must carry an actionable link, not only a raw token. The
+ * base is resolved once from PUBLIC_WEB_URL; an invalid value falls back to
+ * the local Compose web origin rather than preventing the API from starting.
+ */
+function buildConfirmationUrl(): URL {
+  const fallback = 'http://127.0.0.1:8080/confirm-email';
+  const configured = process.env.PUBLIC_WEB_URL?.trim();
+
+  if (!configured) {
+    return new URL(fallback);
+  }
+
+  try {
+    return new URL('/confirm-email', new URL(configured).origin);
+  } catch {
+    return new URL(fallback);
   }
 }

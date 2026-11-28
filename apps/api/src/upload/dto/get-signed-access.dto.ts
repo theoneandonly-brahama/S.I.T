@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 
 /**
@@ -5,6 +6,10 @@ import { IsOptional, IsString } from 'class-validator';
  * GET /upload/:key/signed-access (e.g. download format, expiry override).
  */
 export class GetSignedAccessDto {
+  @ApiPropertyOptional({
+    description: 'Reserved for future download format selection.',
+    example: 'inline',
+  })
   @IsOptional()
   @IsString()
   format?: string;

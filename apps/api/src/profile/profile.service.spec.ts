@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   BadRequestException,
@@ -6,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { ProfileService } from './profile.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  UploadService,
+  type OwnedUploadReference,
+} from '../upload/upload.service.js';
 import {
   PROFILE_CREDENTIAL_MAX_SIZE,
   PROFILE_CV_MAX_SIZE,
@@ -18,13 +23,59 @@ const mockPrisma = {
     create: vi.fn(),
     update: vi.fn(),
   },
-  upload: {
-    findUnique: vi.fn(),
-    findMany: vi.fn(),
-  },
 } as unknown as PrismaService;
 
+interface UploadFixture {
+  id: string;
+  accountId: string;
+  mimeType: string;
+  size: number;
+  purpose?: OwnedUploadReference['purpose'];
+}
+
+const uploadFixtures = new Map<string, UploadFixture>();
+
+function setUpload(upload: UploadFixture): void {
+  uploadFixtures.set(upload.id, upload);
+}
+
+function setUploads(uploads: readonly UploadFixture[]): void {
+  for (const upload of uploads) {
+    setUpload(upload);
+  }
+}
+
 const now = new Date();
+
+/**
+ * Stands in for the owning module's narrow query. It enforces the same
+ * ownership filter as `UploadService.findOwnedByIds`, so a fixture whose
+ * accountId differs behaves exactly like a missing row.
+ */
+const findOwnedByIds = vi.fn(
+  async (
+    accountId: string,
+    ids: readonly string[]
+  ): Promise<OwnedUploadReference[]> =>
+    ids
+      .map((id) => uploadFixtures.get(id))
+      .filter(
+        (upload): upload is UploadFixture =>
+          upload !== undefined && upload.accountId === accountId
+      )
+      .map((upload) => ({
+        id: upload.id,
+        accountId: upload.accountId,
+        mimeType: upload.mimeType,
+        size: upload.size,
+        checksum: null,
+        purpose: upload.purpose ?? 'GENERAL',
+        createdAt: now,
+      }))
+);
+
+const mockUploads = { findOwnedByIds } as unknown as UploadService;
+const ownedByIdsImplementation = findOwnedByIds.getMockImplementation()!;
 
 const baseProfile = {
   id: '1',
@@ -33,6 +84,10 @@ const baseProfile = {
   lastName: 'Lovelace',
   diploma: null,
   university: null,
+  nationality: null,
+  studyLevel: null,
+  maxBudgetTnd: null,
+  interests: [],
   skills: [],
   links: [],
   curriculum: null,
@@ -83,10 +138,12 @@ const certificationUpload = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  uploadFixtures.clear();
+  findOwnedByIds.mockImplementation(ownedByIdsImplementation);
 });
 
 describe('ProfileService', () => {
-  const service = new ProfileService(mockPrisma);
+  const service = new ProfileService(mockPrisma, mockUploads);
 
   it('throws ConflictException when profile already exists', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue({
@@ -111,6 +168,10 @@ describe('ProfileService', () => {
 
     expect(result.diploma).toBeUndefined();
     expect(result.university).toBeUndefined();
+    expect(result.nationality).toBeUndefined();
+    expect(result.studyLevel).toBeUndefined();
+    expect(result.maxBudgetTnd).toBeUndefined();
+    expect(result.interests).toEqual([]);
     expect(result.skills).toEqual([]);
     expect(result.links).toEqual([]);
     expect(result.curriculum).toBeUndefined();
@@ -124,7 +185,7 @@ describe('ProfileService', () => {
 
   it('creates a profile with skills, links, curriculum and a valid photo', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'photo-1',
       accountId: 'acc',
       purpose: 'PROFILE_PHOTO',
@@ -149,9 +210,7 @@ describe('ProfileService', () => {
       photoUploadId: 'photo-1',
     });
 
-    expect(mockPrisma.upload.findUnique).toHaveBeenCalledWith({
-      where: { id: 'photo-1' },
-    });
+    expect(findOwnedByIds).toHaveBeenCalledWith('acc', ['photo-1']);
     expect(mockPrisma.profile.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         account: { connect: { id: 'acc' } },
@@ -175,7 +234,7 @@ describe('ProfileService', () => {
 
   it('rejects a photo upload owned by another account', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'photo-1',
       accountId: 'other',
       purpose: 'PROFILE_PHOTO',
@@ -195,7 +254,7 @@ describe('ProfileService', () => {
 
   it('accepts a general upload whose purpose differs from the slot', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'photo-1',
       accountId: 'acc',
       purpose: 'GENERAL',
@@ -219,7 +278,7 @@ describe('ProfileService', () => {
 
   it('rejects a photo larger than 2 MB', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'photo-1',
       accountId: 'acc',
       purpose: 'PROFILE_PHOTO',
@@ -238,7 +297,7 @@ describe('ProfileService', () => {
 
   it('rejects a photo with a disallowed MIME type', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'photo-1',
       accountId: 'acc',
       purpose: 'PROFILE_PHOTO',
@@ -257,7 +316,7 @@ describe('ProfileService', () => {
 
   it('accepts a PDF CV at the 5 MB limit', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'cv-1',
       accountId: 'acc',
       purpose: 'PROFILE_CV',
@@ -356,7 +415,7 @@ describe('ProfileService', () => {
 
     const result = await service.update('acc', { photoUploadId: null });
 
-    expect(mockPrisma.upload.findUnique).not.toHaveBeenCalled();
+    expect(findOwnedByIds).not.toHaveBeenCalled();
     expect(mockPrisma.profile.update).toHaveBeenCalledWith({
       where: { accountId: 'acc' },
       data: { photoUpload: { disconnect: true } },
@@ -372,7 +431,7 @@ describe('ProfileService', () => {
 
   it('rejects a CV owned by another account on update', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue({ ...baseProfile });
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'cv-1',
       accountId: 'other',
       purpose: 'PROFILE_CV',
@@ -422,7 +481,7 @@ describe('ProfileService', () => {
 
   it('attaches a diploma document', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findUnique.mockResolvedValue({
+    setUpload({
       id: 'diploma-1',
       accountId: 'acc',
       purpose: 'GENERAL',
@@ -453,7 +512,7 @@ describe('ProfileService', () => {
 
   it('attaches multiple certifications through the join rows', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findMany.mockResolvedValue([
+    setUploads([
       {
         id: 'cert-1',
         accountId: 'acc',
@@ -473,9 +532,7 @@ describe('ProfileService', () => {
       certificationUploadIds: ['cert-1'],
     });
 
-    expect(mockPrisma.upload.findMany).toHaveBeenCalledWith({
-      where: { id: { in: ['cert-1'] } },
-    });
+    expect(findOwnedByIds).toHaveBeenCalledWith('acc', ['cert-1']);
     expect(mockPrisma.profile.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -491,7 +548,7 @@ describe('ProfileService', () => {
 
   it('rejects a certification owned by another account', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findMany.mockResolvedValue([
+    setUploads([
       {
         id: 'cert-1',
         accountId: 'other',
@@ -513,7 +570,7 @@ describe('ProfileService', () => {
 
   it('rejects a certification above the credential size limit', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue(null);
-    mockPrisma.upload.findMany.mockResolvedValue([
+    setUploads([
       {
         id: 'cert-1',
         accountId: 'acc',
@@ -534,7 +591,7 @@ describe('ProfileService', () => {
 
   it('replaces the certification set on update', async () => {
     mockPrisma.profile.findUnique.mockResolvedValue({ ...baseProfile });
-    mockPrisma.upload.findMany.mockResolvedValue([
+    setUploads([
       {
         id: 'cert-1',
         accountId: 'acc',
@@ -574,11 +631,21 @@ describe('ProfileService', () => {
 
     await service.update('acc', { certificationUploadIds: [] });
 
-    expect(mockPrisma.upload.findMany).not.toHaveBeenCalled();
+    expect(findOwnedByIds).not.toHaveBeenCalled();
     expect(mockPrisma.profile.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { certifications: { deleteMany: {} } },
       })
     );
+  });
+
+  it('keeps the upload table behind the owning service boundary', () => {
+    const source = readFileSync(
+      new URL('./profile.service.ts', import.meta.url),
+      'utf8'
+    );
+
+    expect(source).not.toContain('prisma.upload');
+    expect(source).toContain('this.uploads.findOwnedByIds');
   });
 });

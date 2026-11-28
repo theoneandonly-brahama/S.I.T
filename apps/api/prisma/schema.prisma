@@ -1,5 +1,6 @@
-// S.I.T — Prisma schema (Sprint 2 foundation)
-// Single source of truth for Account, Session, ConfirmationToken, Profile, Upload.
+// S.I.T — Prisma schema (Sprint 3)
+// Single source of truth for Account, Session, ConfirmationToken, Profile,
+// Upload, VerificationRequest, evidence and duplicate flags.
 // Run: npx prisma generate  &&  npx prisma migrate dev --name init
 
 generator client {
@@ -16,12 +17,126 @@ enum Role {
   ADVISER
   SUB_ADMINISTRATOR
   PLATFORM_STAFF
+  SUPER_ADMINISTRATOR
 }
 
 enum UploadPurpose {
   GENERAL
   PROFILE_PHOTO
   PROFILE_CV
+  VERIFICATION_IDENTITY
+  VERIFICATION_DIPLOMA
+  ORGANIZATION_LOGO
+}
+
+enum OrganizationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum OrganizationType {
+  UNIVERSITY
+  ALTERNANCE_COMPANY
+  OTHER
+}
+
+enum OrganizationMembershipRole {
+  ORGANIZATION_ADMIN
+  ORGANIZATION_MEMBER
+}
+
+enum OrganizationMembershipStatus {
+  ACTIVE
+  REVOKED
+  PENDING_PLATFORM_VALIDATION
+}
+
+enum OrganizationInvitationStatus {
+  PENDING
+  ACCEPTED_PENDING_APPROVAL
+  APPROVED
+  REVOKED
+}
+
+// State keys are the node names of Figure 4.1. The descriptive labels are
+// exposed once by the verification contract, never duplicated in storage.
+enum VerificationState {
+  pending
+  approved
+  rejected
+  exhausted
+}
+
+enum VerificationEvidenceSlot {
+  IDENTITY
+  DIPLOMA
+}
+
+enum DuplicateSeverity {
+  WARNING
+}
+
+/// Reviewer-selected general reason categories. Free text supplies the detail.
+enum VerificationRejectionCategory {
+  DOCUMENT_QUALITY
+  DOCUMENT_MISMATCH
+  EVIDENCE_INCOMPLETE
+  ELIGIBILITY_NOT_MET
+  SUSPECTED_DUPLICATE
+  OTHER
+}
+
+enum VerificationNotificationType {
+  APPROVED
+  REJECTED
+}
+
+enum AuditActorKind {
+  STUDENT
+  REVIEWER
+  SYSTEM
+}
+
+enum AuditTransition {
+  submit
+  approve
+  reject
+}
+
+enum OrganizationAuditTransition {
+  create
+  update
+  publish
+  archive
+}
+
+enum OrganizationMembershipAuditTransition {
+  invite_create
+  invite_revoke
+  invite_accept
+  membership_approve
+  membership_revoke
+  membership_role_change
+}
+
+enum ProgramStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProgramLocale {
+  fr
+  en
+  ar
+}
+
+enum ProgramAuditTransition {
+  create
+  update
+  publish
+  archive
 }
 
 model Account {
@@ -37,10 +152,23 @@ model Account {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  sessions     Session[]
-  confirmation ConfirmationToken?
-  profile      Profile?
-  uploads      Upload[]
+  sessions                        Session[]
+  confirmation                    ConfirmationToken?
+  profile                         Profile?
+  uploads                         Upload[]
+  verificationRequests            VerificationRequest[]
+  verificationNotifications       VerificationNotification[]
+  auditActorMapping               AuditActorMapping?
+  organizationsCreated            Organization[]             @relation("OrganizationsCreated")
+  organizationMemberships         OrganizationMembership[]   @relation("OrganizationMembershipAccount")
+  organizationMembershipsCreated  OrganizationMembership[]   @relation("OrganizationMembershipCreatedBy")
+  organizationInvitationsCreated  OrganizationInvitation[]   @relation("OrganizationInvitationsCreated")
+  organizationInvitationsAccepted OrganizationInvitation[]   @relation("OrganizationInvitationsAccepted")
+  organizationInvitationsApproved OrganizationInvitation[]   @relation("OrganizationInvitationsApproved")
+  programsCreated                 Program[]                  @relation("ProgramsCreated")
+  alternanceOffersCreated         AlternanceOffer[]          @relation("AlternanceOffersCreated")
+  scholarshipsCreated             Scholarship[]              @relation("ScholarshipsCreated")
+  favorites                       Favorite[]
 }
 
 model Session {
@@ -73,6 +201,10 @@ model Profile {
   lastName        String
   diploma         String?
   university      String?
+  nationality     String?
+  studyLevel      String?
+  maxBudgetTnd    Decimal? @db.Decimal(12, 2)
+  interests       String[] @default([])
   skills          String[] @default([])
   links           String[] @default([])
   curriculum      Json?
@@ -109,15 +241,530 @@ model Upload {
   storageKey   String        @unique
   mimeType     String
   size         Int
+  checksum     String?
   purpose      UploadPurpose @default(GENERAL)
   createdAt    DateTime      @default(now())
 
-  account               Account                @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  profilePhoto          Profile?               @relation("ProfilePhoto")
-  profileCv             Profile?               @relation("ProfileCv")
-  profileDiploma        Profile?               @relation("ProfileDiploma")
-  profileCertifications ProfileCertification[] @relation("ProfileCertifications")
+  account                      Account                @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profilePhoto                 Profile?               @relation("ProfilePhoto")
+  profileCv                    Profile?               @relation("ProfileCv")
+  profileDiploma               Profile?               @relation("ProfileDiploma")
+  profileCertifications        ProfileCertification[] @relation("ProfileCertifications")
+  verificationIdentityRequests VerificationRequest[]  @relation("VerificationIdentityUpload")
+  verificationDiplomaRequests  VerificationRequest[]  @relation("VerificationDiplomaUpload")
+  verificationEvidence         VerificationEvidence[] @relation("VerificationEvidenceUpload")
+  organizationLogo             Organization?          @relation("OrganizationLogo")
 
   @@index([accountId])
   @@index([accountId, purpose])
+}
+
+/// An institution or partner organization that owns a public showcase.
+/// Sprint 4 Step 2 creates the persistence/domain foundation only; public
+/// endpoints and membership flows land in later approved steps.
+model Organization {
+  id                 String             @id @default(uuid())
+  slug               String             @unique
+  name               String
+  description        String?            @db.Text
+  contactEmail       String?
+  websiteUrl         String?
+  location           String?
+  accreditations     String[]           @default([])
+  organizationType   OrganizationType   @default(UNIVERSITY)
+  defaultLocale      ProgramLocale      @default(fr)
+  status             OrganizationStatus @default(DRAFT)
+  logoUploadId       String?            @unique
+  createdByAccountId String
+  publishedAt        DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  createdBy    Account                   @relation("OrganizationsCreated", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  logo         Upload?                   @relation("OrganizationLogo", fields: [logoUploadId], references: [id], onDelete: SetNull)
+  memberships      OrganizationMembership[]
+  invitations      OrganizationInvitation[]
+  programs         Program[]
+  alternanceOffers AlternanceOffer[]
+  scholarships     Scholarship[]
+  translations     OrganizationTranslation[]
+
+  @@index([createdByAccountId])
+  @@index([status])
+  @@index([location])
+}
+
+/// Localized showcase content for an organization (E2-US1 multilingual description).
+model OrganizationTranslation {
+  id             String        @id @default(uuid())
+  organizationId String
+  locale         ProgramLocale
+  name           String
+  description    String?       @db.Text
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, locale])
+  @@index([organizationId])
+}
+
+/// Organization-scoped membership for E2-US2 delegation foundation.
+/// Step 5 creates privileged internal assignment/list/revoke; invitation
+/// and platform-validation activation flows land in later approved steps.
+model OrganizationMembership {
+  id                 String                       @id @default(uuid())
+  organizationId     String
+  accountId          String
+  role               OrganizationMembershipRole
+  status             OrganizationMembershipStatus @default(ACTIVE)
+  createdByAccountId String
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  account      Account      @relation("OrganizationMembershipAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  createdBy    Account      @relation("OrganizationMembershipCreatedBy", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, accountId])
+  @@index([accountId])
+  @@index([organizationId, status])
+}
+
+/// Invitation for E2-US2 delegated access. Token is stored hashed; plaintext
+/// is shown once. Acceptance creates/marks membership pending platform approval.
+model OrganizationInvitation {
+  id                  String                       @id @default(uuid())
+  organizationId      String
+  email               String
+  role                OrganizationMembershipRole
+  tokenHash           String                       @unique
+  status              OrganizationInvitationStatus @default(PENDING)
+  expiresAt           DateTime
+  createdByAccountId  String
+  acceptedByAccountId String?
+  approvedByAccountId String?
+  revokedAt           DateTime?
+  acceptedAt          DateTime?
+  approvedAt          DateTime?
+  createdAt           DateTime                     @default(now())
+  updatedAt           DateTime                     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    Account      @relation("OrganizationInvitationsCreated", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  acceptedBy   Account?     @relation("OrganizationInvitationsAccepted", fields: [acceptedByAccountId], references: [id], onDelete: SetNull)
+  approvedBy   Account?     @relation("OrganizationInvitationsApproved", fields: [approvedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([organizationId, email])
+  @@index([expiresAt])
+}
+
+/// Academic program owned by an organization (E3-US1 foundation).
+/// Deadline is stored as data; "open/closed" is derived at read time in later steps.
+model Program {
+  id                  String        @id @default(uuid())
+  organizationId      String
+  createdByAccountId  String
+  title               String
+  slug                String
+  description         String?       @db.Text
+  field               String
+  level               String
+  degree              String
+  eligibilityCriteria String        @db.Text
+  teachingLanguage    String        @default("Unspecified")
+  defaultLocale       ProgramLocale @default(fr)
+  tuitionFeeAmount    Decimal?      @db.Decimal(12, 2)
+  tuitionFeeCurrency  String?
+  applicationDeadline DateTime
+  status              ProgramStatus @default(DRAFT)
+  publishedAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    Account              @relation("ProgramsCreated", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  translations ProgramTranslation[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@index([status])
+  @@index([applicationDeadline])
+  @@index([organizationId, status])
+  @@index([field])
+  @@index([level])
+  @@index([degree])
+  @@index([teachingLanguage])
+  @@index([status, publishedAt, id])
+}
+
+/// A student's identity-verification request. The aggregate owns a stable
+/// correlation identifier, the current state and the attempt count. Current
+/// upload references are mirrored by immutable evidence rows per attempt.
+model VerificationRequest {
+  id                String                         @id @default(uuid())
+  correlationId     String                         @unique
+  studentId         String                         @unique
+  state             VerificationState              @default(pending)
+  attemptCount      Int                            @default(1)
+  identityUploadId  String
+  diplomaUploadId   String
+  rejectionCategory VerificationRejectionCategory?
+  rejectionDetail   String?                        @db.VarChar(1000)
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @updatedAt
+
+  student        Account                    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  identityUpload Upload                     @relation("VerificationIdentityUpload", fields: [identityUploadId], references: [id], onDelete: Restrict)
+  diplomaUpload  Upload                     @relation("VerificationDiplomaUpload", fields: [diplomaUploadId], references: [id], onDelete: Restrict)
+  evidence       VerificationEvidence[]
+  notifications  VerificationNotification[]
+
+  // studentId is unique in the migration so create cannot reset attempts.
+  // attemptCount is bounded by CHECK "verification_request_attempt_bound"
+  // in the migration: 1 <= attemptCount <= 3. Prisma 7 has no @@check.
+  // Rejection reason presence is bounded by
+  // CHECK "verification_request_reason_present_when_rejected" in the migration.
+
+  @@index([studentId, state])
+}
+
+/// An immutable snapshot of one uploaded file used in one submission attempt.
+model VerificationEvidence {
+  id            String                   @id @default(uuid())
+  requestId     String
+  attemptNumber Int
+  slot          VerificationEvidenceSlot
+  uploadId      String
+  createdAt     DateTime                 @default(now())
+
+  request VerificationRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  upload  Upload                      @relation("VerificationEvidenceUpload", fields: [uploadId], references: [id], onDelete: Restrict)
+  flags   VerificationDuplicateFlag[]
+
+  @@unique([requestId, attemptNumber, slot])
+  @@index([uploadId])
+  @@index([slot])
+}
+
+/// Advisory only. A match never changes request state, attempts or success.
+model VerificationDuplicateFlag {
+  id              String                   @id @default(uuid())
+  evidenceId      String
+  slot            VerificationEvidenceSlot
+  severity        DuplicateSeverity        @default(WARNING)
+  matchedUploadId String
+  createdAt       DateTime                 @default(now())
+
+  evidence VerificationEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@index([matchedUploadId])
+  @@index([slot, severity])
+}
+
+/// Durable in-app outcome message. One per decided request; mail is secondary.
+/// The body is built once here and reused by the notification read route.
+model VerificationNotification {
+  id            String                       @id @default(uuid())
+  requestId     String
+  accountId     String
+  correlationId String
+  type          VerificationNotificationType
+  title         String
+  body          String                       @db.VarChar(2000)
+  readAt        DateTime?
+  createdAt     DateTime                     @default(now())
+
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  account Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+}
+
+/// Private account-to-pseudonym link. No route exposes this table. Erasure
+/// deletes only this row; audit events remain pseudonymous and append-only.
+model AuditActorMapping {
+  id        String   @id @default(uuid())
+  accountId String   @unique
+  actorRef  String   @unique @default(uuid())
+  createdAt DateTime @default(now())
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+/// Append-only record of one verification transition. No FK to the request:
+/// cascade deletion would conflict with the database-level append-only rule.
+model VerificationAuditEvent {
+  id            String            @id @default(uuid())
+  requestId     String
+  correlationId String
+  actorRef      String
+  actorKind     AuditActorKind
+  transition    AuditTransition
+  fromState     String?
+  toState       VerificationState
+  createdAt     DateTime          @default(now())
+
+  @@index([requestId])
+  @@index([correlationId])
+  @@index([actorRef])
+}
+
+/// Append-only record of one organization catalog transition. No FK to the
+/// organization: cascade deletion would conflict with the append-only rule.
+model OrganizationAuditEvent {
+  id             String                      @id @default(uuid())
+  organizationId String
+  actorRef       String
+  actorKind      AuditActorKind
+  transition     OrganizationAuditTransition
+  fromStatus     OrganizationStatus?
+  toStatus       OrganizationStatus
+  createdAt      DateTime                    @default(now())
+
+  @@index([organizationId])
+  @@index([actorRef])
+}
+
+/// Append-only record of one organization membership/invitation transition.
+/// No FK to membership/invitation: append-only history must survive deletions.
+model OrganizationMembershipAuditEvent {
+  id             String                                @id @default(uuid())
+  organizationId String
+  membershipId   String?
+  invitationId   String?
+  actorRef       String
+  actorKind      AuditActorKind
+  transition     OrganizationMembershipAuditTransition
+  fromStatus     String?
+  toStatus       String?
+  createdAt      DateTime                              @default(now())
+
+  @@index([organizationId])
+  @@index([membershipId])
+  @@index([invitationId])
+  @@index([actorRef])
+}
+
+/// Localized content for a program. Canonical Program fields represent the
+/// default locale; translation rows store additional locales.
+model ProgramTranslation {
+  id                  String        @id @default(uuid())
+  programId           String
+  locale              ProgramLocale
+  title               String
+  description         String?       @db.Text
+  field               String
+  level               String
+  degree              String
+  eligibilityCriteria String        @db.Text
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, locale])
+  @@index([programId])
+}
+
+/// Append-only record of one program lifecycle transition. No FK to the
+/// program: cascade deletion would conflict with the append-only rule.
+model ProgramAuditEvent {
+  id         String                 @id @default(uuid())
+  programId  String
+  actorRef   String
+  actorKind  AuditActorKind
+  transition ProgramAuditTransition
+  fromStatus ProgramStatus?
+  toStatus   ProgramStatus
+  createdAt  DateTime               @default(now())
+
+  @@index([programId])
+  @@index([actorRef])
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 5 — Offers, Scholarships, Favorites, Search/Recommendation support
+// ---------------------------------------------------------------------------
+
+enum AlternanceOfferStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AlternanceContractType {
+  APPRENTICESHIP
+  INTERNSHIP
+  PROFESSIONAL_CONTRACT
+  OTHER
+}
+
+enum ScholarshipStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FavoriteTargetType {
+  PROGRAM
+  ORGANIZATION
+  ALTERNANCE_OFFER
+  SCHOLARSHIP
+}
+
+/// Alternance/internship offer published by an alternance-eligible organization (E3-US2).
+model AlternanceOffer {
+  id                 String                 @id @default(uuid())
+  organizationId     String
+  slug               String
+  title              String
+  description        String                 @db.Text
+  contractType       AlternanceContractType
+  startDate          DateTime
+  endDate            DateTime?
+  location           String?
+  skills             String[]               @default([])
+  status             AlternanceOfferStatus  @default(DRAFT)
+  defaultLocale      ProgramLocale          @default(fr)
+  createdByAccountId String
+  publishedAt        DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  organization Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    Account                     @relation("AlternanceOffersCreated", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  translations AlternanceOfferTranslation[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status])
+  @@index([status, publishedAt])
+  @@index([startDate])
+}
+
+model AlternanceOfferTranslation {
+  id          String        @id @default(uuid())
+  offerId     String
+  locale      ProgramLocale
+  title       String
+  description String        @db.Text
+  location    String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  offer AlternanceOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, locale])
+  @@index([offerId])
+}
+
+enum AlternanceOfferAuditTransition {
+  create
+  update
+  publish
+  archive
+}
+
+model AlternanceOfferAuditEvent {
+  id         String                         @id @default(uuid())
+  offerId    String
+  actorRef   String
+  actorKind  AuditActorKind
+  transition AlternanceOfferAuditTransition
+  fromStatus AlternanceOfferStatus?
+  toStatus   AlternanceOfferStatus
+  createdAt  DateTime                       @default(now())
+
+  @@index([offerId])
+  @@index([actorRef])
+}
+
+/// Scholarship record (E3-US3). External scholarships carry an explicit boundary.
+model Scholarship {
+  id                 String            @id @default(uuid())
+  organizationId     String?
+  slug               String            @unique
+  title              String
+  description        String            @db.Text
+  eligibilityCriteria String           @db.Text
+  amount             String?
+  coverage           String?
+  currency           String?
+  openingDate        DateTime?
+  closingDate        DateTime?
+  isExternal         Boolean           @default(false)
+  externalUrl        String?
+  status             ScholarshipStatus @default(DRAFT)
+  defaultLocale      ProgramLocale     @default(fr)
+  createdByAccountId String
+  publishedAt        DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  organization Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdBy    Account                   @relation("ScholarshipsCreated", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  translations ScholarshipTranslation[]
+
+  @@index([status, publishedAt])
+  @@index([closingDate])
+  @@index([organizationId])
+}
+
+model ScholarshipTranslation {
+  id                  String        @id @default(uuid())
+  scholarshipId       String
+  locale              ProgramLocale
+  title               String
+  description         String        @db.Text
+  eligibilityCriteria String        @db.Text
+  amount              String?
+  coverage            String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  scholarship Scholarship @relation(fields: [scholarshipId], references: [id], onDelete: Cascade)
+
+  @@unique([scholarshipId, locale])
+  @@index([scholarshipId])
+}
+
+enum ScholarshipAuditTransition {
+  create
+  update
+  publish
+  archive
+}
+
+model ScholarshipAuditEvent {
+  id            String                     @id @default(uuid())
+  scholarshipId String
+  actorRef      String
+  actorKind     AuditActorKind
+  transition    ScholarshipAuditTransition
+  fromStatus    ScholarshipStatus?
+  toStatus      ScholarshipStatus
+  createdAt     DateTime                   @default(now())
+
+  @@index([scholarshipId])
+  @@index([actorRef])
+}
+
+/// Polymorphic favorite with soft-delete tombstone for delta sync (E4-US2).
+model Favorite {
+  id         String             @id @default(uuid())
+  accountId  String
+  targetType FavoriteTargetType
+  targetId   String
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  deletedAt  DateTime?
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, targetType, targetId])
+  @@index([accountId, updatedAt])
+  @@index([accountId, deletedAt])
+  @@index([targetType, targetId])
 }

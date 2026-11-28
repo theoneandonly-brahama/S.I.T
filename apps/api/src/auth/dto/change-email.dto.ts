@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail } from 'class-validator';
 
 /**
@@ -12,6 +13,11 @@ import { IsEmail } from 'class-validator';
  * NEW address (industry standard: proves ownership of the new inbox).
  */
 export class ChangeEmailDto {
+  @ApiProperty({
+    description:
+      'The new email address. A fresh confirmation token is delivered to it.',
+    example: 'student@university.tn',
+  })
   @IsEmail()
   newEmail: string;
 }

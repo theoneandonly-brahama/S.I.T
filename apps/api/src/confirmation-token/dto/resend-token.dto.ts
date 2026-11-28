@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail } from 'class-validator';
 
 /**
@@ -7,6 +8,10 @@ import { IsEmail } from 'class-validator';
  * always generic; the service decides internally whether a token is issued.
  */
 export class ResendTokenDto {
+  @ApiProperty({
+    description: 'The email address to re-send the confirmation token to.',
+    example: 'student@university.tn',
+  })
   @IsEmail()
   email: string;
 }

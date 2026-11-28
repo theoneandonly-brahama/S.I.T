@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsString } from 'class-validator';
 
 /**
@@ -7,6 +8,10 @@ import { IsString } from 'class-validator';
  * - refreshToken: required, non-empty string
  */
 export class RefreshDto {
+  @ApiProperty({
+    description: 'The refresh token returned at login.',
+    example: 'opaque-refresh-token',
+  })
   @IsString()
   refreshToken: string;
 }
