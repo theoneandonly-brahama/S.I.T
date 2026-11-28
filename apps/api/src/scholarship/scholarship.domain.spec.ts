@@ -49,7 +49,29 @@ describe('scholarship domain', () => {
   });
 
   it('patch normalizes fields', () => {
-    const p = normalizeScholarshipPatch({ title: 'T2', slug: 't2', description: 'd', eligibilityCriteria: 'e', amount: '100', coverage: 'full', currency: 'TND', openingDate: '2026-01-01', closingDate: '2026-02-01', isExternal: true, externalUrl: 'https://e.com', organizationId: 'o1', defaultLocale: 'en', translations: [{ locale: 'en', title: 'T2', description: 'd', eligibilityCriteria: 'e' }] });
+    const p = normalizeScholarshipPatch({
+      title: 'T2',
+      slug: 't2',
+      description: 'd',
+      eligibilityCriteria: 'e',
+      amount: '100',
+      coverage: 'full',
+      currency: 'TND',
+      openingDate: '2026-01-01',
+      closingDate: '2026-02-01',
+      isExternal: true,
+      externalUrl: 'https://e.com',
+      organizationId: 'o1',
+      defaultLocale: 'en',
+      translations: [
+        {
+          locale: 'en',
+          title: 'T2',
+          description: 'd',
+          eligibilityCriteria: 'e',
+        },
+      ],
+    });
     expect(p.title).toBe('T2');
     expect(p.isExternal).toBe(true);
   });

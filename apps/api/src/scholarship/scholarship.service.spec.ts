@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ScholarshipService } from './scholarship.service.js';
 
@@ -11,7 +15,9 @@ const tx = {
 
 const mockPrisma = {
   $transaction: vi.fn(async (arg: unknown) =>
-    typeof arg === 'function' ? (arg as (t: typeof tx) => unknown)(tx) : Promise.all(arg as Promise<unknown>[])
+    typeof arg === 'function'
+      ? (arg as (t: typeof tx) => unknown)(tx)
+      : Promise.all(arg as Promise<unknown>[])
   ),
   scholarship: {
     findMany: vi.fn(),
@@ -70,12 +76,21 @@ describe('ScholarshipService', () => {
 
   it('create rejects bad organization', async () => {
     tx.organization.findUnique.mockResolvedValue(null);
-    await expect(service.create('u1', { ...baseInput, organizationId: 'org1' })).rejects.toThrow(BadRequestException);
+    await expect(
+      service.create('u1', { ...baseInput, organizationId: 'org1' })
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('create maps P2002 to conflict', async () => {
-    tx.scholarship.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }));
-    await expect(service.create('u1', baseInput)).rejects.toThrow(ConflictException);
+    tx.scholarship.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'x',
+      })
+    );
+    await expect(service.create('u1', baseInput)).rejects.toThrow(
+      ConflictException
+    );
   });
 
   it('create rejects invalid input', async () => {
@@ -85,19 +100,28 @@ describe('ScholarshipService', () => {
   it('list returns data and total', async () => {
     mockPrisma.scholarship.findMany.mockResolvedValue([row]);
     mockPrisma.scholarship.count.mockResolvedValue(1);
-    const r = await service.list({ limit: 10, offset: 0, organizationId: 'org1' });
+    const r = await service.list({
+      limit: 10,
+      offset: 0,
+      organizationId: 'org1',
+    });
     expect(r.total).toBe(1);
   });
 
   it('findById scopes by organization', async () => {
-    mockPrisma.scholarship.findUnique.mockResolvedValue({ ...row, organizationId: 'org2' });
+    mockPrisma.scholarship.findUnique.mockResolvedValue({
+      ...row,
+      organizationId: 'org2',
+    });
     const r = await service.findById('s1', 'org1');
     expect(r).toBeNull();
   });
 
   it('update returns not found', async () => {
     mockPrisma.scholarship.findUnique.mockResolvedValue(null);
-    await expect(service.update('s1', 'u1', { title: 'X' })).rejects.toThrow(NotFoundException);
+    await expect(service.update('s1', 'u1', { title: 'X' })).rejects.toThrow(
+      NotFoundException
+    );
   });
 
   it('update no-op returns before', async () => {
@@ -112,15 +136,27 @@ describe('ScholarshipService', () => {
     tx.scholarship.update.mockResolvedValue({ ...row, title: 'New' });
     const r = await service.update('s1', 'u1', {
       title: 'New',
-      translations: [{ locale: 'en', title: 'New', description: 'Desc', eligibilityCriteria: 'Criteria' }],
+      translations: [
+        {
+          locale: 'en',
+          title: 'New',
+          description: 'Desc',
+          eligibilityCriteria: 'Criteria',
+        },
+      ],
     });
     expect(r.title).toBe('New');
     expect(tx.scholarshipTranslation.upsert).toHaveBeenCalled();
   });
 
   it('publish rejects archived/domain errors', async () => {
-    mockPrisma.scholarship.findUnique.mockResolvedValue({ ...row, status: 'ARCHIVED' });
-    await expect(service.publish('s1', 'u1')).rejects.toThrow(BadRequestException);
+    mockPrisma.scholarship.findUnique.mockResolvedValue({
+      ...row,
+      status: 'ARCHIVED',
+    });
+    await expect(service.publish('s1', 'u1')).rejects.toThrow(
+      BadRequestException
+    );
   });
 
   it('publish updates status', async () => {

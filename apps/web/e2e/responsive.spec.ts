@@ -14,7 +14,10 @@ test('mobile: anonymous header offers login/register and home renders without ov
 
   await page.getByRole('button', { name: /open menu/i }).click();
   await expect(
-    page.locator('header').getByRole('link', { name: /sign in|log in/i }).last()
+    page
+      .locator('header')
+      .getByRole('link', { name: /sign in|log in/i })
+      .last()
   ).toBeVisible();
   await expect(
     page
