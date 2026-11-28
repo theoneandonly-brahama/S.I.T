@@ -13,8 +13,12 @@ test('mobile: anonymous header offers login/register and home renders without ov
   await page.goto('/');
 
   await page.getByRole('button', { name: /open menu/i }).click();
-  await expect(page.getByRole('link', { name: /sign in|log in/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /create account|register|sign up/i })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /sign in|log in/i })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /create account|register|sign up/i })
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: /^profile$/i })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /^documents$/i })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /^settings$/i })).toHaveCount(0);
