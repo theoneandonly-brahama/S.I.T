@@ -90,3 +90,11 @@ sit_journey.mjs
 .vscode/
 .envrc.local
 junit.xml
+
+# Project-untracked personal artifacts
+3035039.jpg
+
+# Local dev seed script and media (personal testing, not project artifact)
+scripts/
+
+

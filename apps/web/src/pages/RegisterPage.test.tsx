@@ -102,6 +102,38 @@ describe('RegisterPage', () => {
     expect(loadSession()).toBeNull();
   });
 
+  it('disables direct confirmation when the response has no token', async () => {
+    registerMock.mockResolvedValue({
+      account: { email: 'student@example.com' },
+      confirmation: { expiresAt: new Date().toISOString() },
+    });
+
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/^email$/i), {
+      target: { value: 'student@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'Str0ngPass!23' },
+    });
+    fireEvent.change(screen.getByLabelText(/^confirm password$/i), {
+      target: { value: 'Str0ngPass!23' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^create account$/i }));
+
+    const confirmButton = await screen.findByRole('button', {
+      name: /confirm email/i,
+    });
+    expect(confirmButton.hasAttribute('disabled')).toBe(true);
+    expect(
+      screen.getByText(/open the confirmation link in your email/i)
+    ).toBeTruthy();
+  });
+
   it('resends the confirmation email with the registered address and shows the generic message', async () => {
     registerMock.mockResolvedValue({
       account: { email: 'student@example.com' },

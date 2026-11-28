@@ -76,6 +76,8 @@ RUN adduser --system --uid 1001 nestjs
 # UploadService creates this directory at construction time. /app is owned
 # by root, so the non-root runtime user cannot mkdir it at startup.
 RUN mkdir -p /app/uploads && chown nestjs:nodejs /app/uploads
+# Local dev seed scripts are mounted at runtime in Compose (gitignored, not baked into image).
+RUN mkdir -p /app/scripts && chown nestjs:nodejs /app/scripts
 
 USER nestjs
 COPY --from=prod-deps --chown=nestjs:nodejs /out/node_modules ./node_modules
@@ -89,9 +91,6 @@ COPY --from=prod-deps --chown=nestjs:nodejs /out/prisma ./prisma
 COPY --from=prod-deps --chown=nestjs:nodejs /out/prisma.config.ts ./prisma.config.ts
 
 EXPOSE 3000
-# Apply database migrations before starting the API: fresh Compose
-# volumes have no tables, and the app itself does not migrate on boot.
-# The Prisma CLI ships in the prod closure (prisma is a runtime
-# dependency for exactly this reason); DATABASE_URL comes from the
-# Compose environment.
-CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/main.js"]
+# Apply database migrations, then run local dev seed if present, then start API.
+# Seed script is guarded (no-op in production; wipes/resets baseline in dev).
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && if [ -f scripts/seed-dev.mjs ]; then node scripts/seed-dev.mjs; fi && node dist/main.js"]

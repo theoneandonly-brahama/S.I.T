@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsString, MinLength, MaxLength } from 'class-validator';
 
 /**
@@ -13,9 +14,19 @@ import { IsEmail, IsString, MinLength, MaxLength } from 'class-validator';
  * Staff/adviser accounts are created through a separate, authorized flow.
  */
 export class RegisterDto {
+  @ApiProperty({
+    description:
+      'The email address for the new account. A confirmation token is issued to it.',
+    example: 'student@university.tn',
+  })
   @IsEmail()
   email: string;
 
+  @ApiProperty({
+    description:
+      'The password (8-128 characters). The role is assigned server-side (STUDENT).',
+    example: 'Str0ngPass!23',
+  })
   @IsString()
   @MinLength(8)
   @MaxLength(128)

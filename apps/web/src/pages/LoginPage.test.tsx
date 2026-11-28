@@ -37,9 +37,7 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText(/^password$/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^sign in$/i })).toBeTruthy();
     expect(
-      screen
-        .getByRole('link', { name: /create an account/i })
-        .getAttribute('href')
+      screen.getByRole('link', { name: /create account/i }).getAttribute('href')
     ).toBe('/register');
   });
 

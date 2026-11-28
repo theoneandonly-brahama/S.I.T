@@ -6,6 +6,20 @@ export type DocumentMetadata = Pick<
   'id' | 'originalName' | 'storageKey' | 'mimeType' | 'size'
 >;
 
+/**
+ * Preview input. Owned profile documents carry a storage key; reviewer
+ * evidence carries a review-access pair instead, because the ordinary
+ * signed-access route enforces student ownership.
+ */
+export interface PreviewDocument {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  storageKey?: string;
+  reviewAccess?: { requestId: string; uploadId: string };
+}
+
 export type ProfileDocumentSlot = 'photo' | 'cv' | 'diploma' | 'certification';
 
 /**

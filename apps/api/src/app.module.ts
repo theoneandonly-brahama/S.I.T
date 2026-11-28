@@ -9,6 +9,14 @@ import { AuthModule } from './auth/auth.module.js';
 import { ConfirmationTokenModule } from './confirmation-token/confirmation-token.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { UploadModule } from './upload/upload.module.js';
+import { NotificationModule } from './notification/notification.module.js';
+import { VerificationModule } from './verification/verification.module.js';
+import { OrganizationModule } from './organization/organization.module.js';
+import { ProgramModule } from './program/program.module.js';
+import { AlternanceOfferModule } from './alternance-offer/alternance-offer.module.js';
+import { ScholarshipModule } from './scholarship/scholarship.module.js';
+import { FavoriteModule } from './favorite/favorite.module.js';
+import { RecommendationModule } from './recommendation/recommendation.module.js';
 
 @Module({
   imports: [
@@ -28,6 +36,14 @@ import { UploadModule } from './upload/upload.module.js';
     ConfirmationTokenModule,
     ProfileModule,
     UploadModule,
+    NotificationModule,
+    VerificationModule,
+    OrganizationModule,
+    ProgramModule,
+    AlternanceOfferModule,
+    ScholarshipModule,
+    FavoriteModule,
+    RecommendationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsString, MinLength, MaxLength } from 'class-validator';
 
 /**
@@ -13,11 +14,19 @@ import { IsString, MinLength, MaxLength } from 'class-validator';
  * change their own password.
  */
 export class ChangePasswordDto {
+  @ApiProperty({
+    description: 'The current password.',
+    example: 'current-pass-1A',
+  })
   @IsString()
   @MinLength(8)
   @MaxLength(128)
   currentPassword: string;
 
+  @ApiProperty({
+    description: 'The new password (8-128 characters).',
+    example: 'new-pass-1A',
+  })
   @IsString()
   @MinLength(8)
   @MaxLength(128)

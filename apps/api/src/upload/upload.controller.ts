@@ -10,10 +10,8 @@ import {
   UploadedFile,
   UseInterceptors,
   BadRequestException,
-  Res,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
 import { UploadService } from './upload.service.js';
 import { JwtAuthGuard } from '../auth/guards/auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -23,6 +21,7 @@ import { UploadFileDto } from './dto/upload.dto.js';
 interface RequestUser {
   sub: string;
   email: string;
+  role?: string;
 }
 
 /**
@@ -40,16 +39,16 @@ interface UploadedFile {
 /**
  * UploadController exposes file upload endpoints.
  *
- *   POST   /upload          — upload a file (multipart/form-data)
- *   GET    /upload/:key/signed-access — get signed access for a file
- *   DELETE /upload/:key     — delete a file
- *   GET    /upload          — list all files for the current user
+ *   POST   /upload                  — upload a file (multipart/form-data)
+ *   GET    /upload/:key/signed-access — get a provider-issued GET URL
+ *   DELETE /upload/:key             — delete a file
+ *   GET    /upload                  — list all files for the current user
  *
- * All routes require a valid JWT access token (JwtAuthGuard).
- * Ownership is enforced at the service layer.
+ * All routes require a valid JWT access token. Ownership is enforced at the
+ * service layer before a URL is issued. Bytes are fetched directly from the
+ * object store through the short-lived URL, so the API never proxies files.
  */
 @Controller('upload')
-@UseGuards(JwtAuthGuard)
 export class UploadController {
   constructor(
     @Inject(UploadService) private readonly uploadService: UploadService
@@ -59,10 +58,9 @@ export class UploadController {
    * Uploads a file for the authenticated account.
    * Accepts multipart/form-data with a `file` field and an optional
    * `purpose` field (GENERAL by default).
-   * Returns safe metadata (id, originalName, mimeType, size, purpose,
-   * createdAt).
    */
   @Post()
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {
@@ -91,20 +89,19 @@ export class UploadController {
     );
   }
 
-  /**
-   * Lists all uploads owned by the authenticated account.
-   */
+  /** Lists all uploads owned by the authenticated account. */
   @Get()
+  @UseGuards(JwtAuthGuard)
   async list(@CurrentUser() user: RequestUser) {
     return this.uploadService.findByAccountId(user.sub);
   }
 
   /**
-   * Returns signed access metadata for a specific upload.
-   * The storageKey is used as the identifier (URL-safe, random).
-   * Ownership is enforced at the service layer.
+   * Returns provider-issued signed access metadata for a specific upload.
+   * The storage key is the identifier; ownership is enforced first.
    */
   @Get(':key/signed-access')
+  @UseGuards(JwtAuthGuard)
   async getSignedAccess(
     @CurrentUser() user: RequestUser,
     @Param('key') key: string,
@@ -114,38 +111,10 @@ export class UploadController {
     return this.uploadService.getSignedAccess(user.sub, key);
   }
 
-  /**
-   * Deletes an upload (file on disk + database record).
-   * Ownership is enforced at the service layer.
-   */
+  /** Deletes an upload (object + database record). */
   @Delete(':key')
+  @UseGuards(JwtAuthGuard)
   async delete(@CurrentUser() user: RequestUser, @Param('key') key: string) {
     return this.uploadService.deleteUpload(user.sub, key);
-  }
-
-  /**
-   * Streams the file content after validating the signed access token.
-   * This is the actual download endpoint — it requires a valid
-   * accessToken query parameter (from the signed-access response).
-   */
-  @Get(':key/download')
-  async download(
-    @CurrentUser() user: RequestUser,
-    @Param('key') key: string,
-    @Res() res: Response
-  ) {
-    // Get signed access to verify ownership and token validity.
-    const access = await this.uploadService.getSignedAccess(user.sub, key);
-
-    const filePath = this.uploadService.getFilePath(key);
-    res.set({
-      'Content-Type': access.mimeType,
-      'Content-Length': access.size,
-      'Content-Disposition': `attachment; filename="${access.originalName}"`,
-    });
-
-    const { createReadStream } = await import('fs');
-    const stream = createReadStream(filePath);
-    stream.pipe(res);
   }
 }

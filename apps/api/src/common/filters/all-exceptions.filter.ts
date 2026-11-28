@@ -6,6 +6,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { redactForLog } from '../../privacy/log-redaction.js';
 
 /**
  * AllExceptionsFilter provides uniform error responses for unhandled
@@ -55,7 +56,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       // Log unknown errors server-side for debugging.
       console.error(
         `[${new Date().toISOString()}] Unhandled exception:`,
-        exception
+        redactForLog(exception)
       );
     }
 

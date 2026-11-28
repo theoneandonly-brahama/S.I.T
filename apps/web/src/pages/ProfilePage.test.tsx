@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UploadResponse } from '@sit/contract';
 
 const getProfileMock = vi.hoisted(() => vi.fn());
+const getMyVerificationStatusMock = vi.hoisted(() => vi.fn());
 const createProfileMock = vi.hoisted(() => vi.fn());
 const updateProfileMock = vi.hoisted(() => vi.fn());
 const listUploadsMock = vi.hoisted(() => vi.fn());
@@ -22,6 +23,7 @@ vi.mock('../api/client.ts', async (importOriginal) => {
   return {
     ...actual,
     getProfile: getProfileMock,
+    getMyVerificationStatus: getMyVerificationStatusMock,
     createProfile: createProfileMock,
     updateProfile: updateProfileMock,
     listUploads: listUploadsMock,
@@ -77,6 +79,9 @@ const BASE_PROFILE = {
 describe('ProfilePage', () => {
   beforeEach(() => {
     getProfileMock.mockReset();
+    getMyVerificationStatusMock
+      .mockReset()
+      .mockRejectedValue(new ApiError(404, ['Not found.']));
     createProfileMock.mockReset();
     updateProfileMock.mockReset();
     listUploadsMock.mockReset().mockResolvedValue([]);
@@ -163,6 +168,10 @@ describe('ProfilePage', () => {
         lastName: 'Student',
         diploma: '',
         university: '',
+        nationality: undefined,
+        studyLevel: undefined,
+        maxBudgetTnd: undefined,
+        interests: [],
         skills: ['React', 'Python'],
         links: ['https://example.com'],
         curriculum: [{ institution: 'UTC', degree: 'Licence' }],
@@ -414,5 +423,65 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(await screen.findByTitle(/preview of cv.pdf/i)).toBeTruthy();
+  });
+
+  it('shows a compact neutral verified badge beside the name when approved', async () => {
+    getProfileMock.mockResolvedValueOnce({
+      ...BASE_PROFILE,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
+    getMyVerificationStatusMock.mockResolvedValueOnce({
+      id: 'verification-1',
+      correlationId: 'corr-1',
+      studentId: '1',
+      state: 'approved',
+      stateLabel: 'approved - verified profile derived',
+      attemptCount: 1,
+      identityUploadId: 'identity-1',
+      diplomaUploadId: 'diploma-1',
+      createdAt: '2026-11-08T00:00:00.000Z',
+      updatedAt: '2026-11-08T00:00:00.000Z',
+      evidence: [],
+      rejectionReason: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>
+    );
+
+    const badge = await screen.findByText(/^verified$/i);
+    const heading = screen.getByRole('heading', { name: /ada lovelace/i });
+    const status = badge.closest('[role="status"]');
+
+    expect(status).toBeTruthy();
+    expect(status?.textContent).toBe('verified');
+    expect(heading.parentElement?.contains(status ?? null)).toBeTruthy();
+    expect(badge.className).toContain('text-[10px]');
+    expect(badge.className).toContain('border-ink-200');
+  });
+
+  it('does not show a verified badge without an approved request', async () => {
+    getProfileMock.mockResolvedValueOnce({
+      ...BASE_PROFILE,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
+    getMyVerificationStatusMock.mockRejectedValueOnce(
+      new ApiError(404, ['Not found.'])
+    );
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('heading', { name: /ada lovelace/i });
+    await waitFor(() => {
+      expect(screen.queryByText(/^verified$/i)).toBeNull();
+    });
   });
 });

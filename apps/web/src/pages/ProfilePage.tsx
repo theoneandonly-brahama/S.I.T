@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type {
   CreateProfileRequest,
   CurriculumEntry,
@@ -17,6 +18,7 @@ import type {
 import {
   ApiError,
   createProfile,
+  getMyVerificationStatus,
   getProfile,
   listUploads,
   updateProfile,
@@ -32,6 +34,7 @@ import Alert, { type AlertTone } from '../components/ui/Alert.tsx';
 import Button from '../components/ui/Button.tsx';
 import CollapsibleSection from '../components/ui/CollapsibleSection.tsx';
 import Field from '../components/ui/Field.tsx';
+import StatusBadge from '../components/ui/StatusBadge.tsx';
 import {
   bannerGradient,
   DEFAULT_BANNER_COLOR,
@@ -63,6 +66,10 @@ const EMPTY_FORM: CreateProfileRequest = {
   lastName: '',
   diploma: '',
   university: '',
+  nationality: '',
+  studyLevel: '',
+  maxBudgetTnd: undefined,
+  interests: [],
   skills: [],
   links: [],
   curriculum: [],
@@ -148,6 +155,8 @@ function FormSection({
 export default function ProfilePage() {
   const [form, setForm] = useState<CreateProfileRequest>(EMPTY_FORM);
   const [skillsInput, setSkillsInput] = useState('');
+  const [interestsInput, setInterestsInput] = useState('');
+  const [maxBudgetInput, setMaxBudgetInput] = useState('');
   const [links, setLinks] = useState<string[]>([]);
   const [curriculum, setCurriculum] = useState<CurriculumDraft[]>([]);
   const [uploads, setUploads] = useState<UploadResponse[]>([]);
@@ -171,7 +180,18 @@ export default function ProfilePage() {
   const [documentsOpen, setDocumentsOpen] = useState(false);
   const [uploadPurpose, setUploadPurpose] = useState<UploadPurpose>('GENERAL');
   const [accountEmail, setAccountEmail] = useState('');
+  const [identityVerified, setIdentityVerified] = useState(false);
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const sessionRole = loadSession()?.account.role;
+  const NON_STUDENT_PROFILE_ROLES = new Set([
+    'UNIVERSITY_EMPLOYEE',
+    'SUB_ADMINISTRATOR',
+    'PLATFORM_STAFF',
+    'SUPER_ADMINISTRATOR',
+    'ADVISER',
+  ]);
+  const isStudent = !sessionRole || !NON_STUDENT_PROFILE_ROLES.has(sessionRole);
 
   const applyProfile = useCallback((saved: ProfileResponse) => {
     setProfile(saved);
@@ -197,6 +217,13 @@ export default function ProfilePage() {
     }
     setAccountEmail(session.account.email);
 
+    // Identity verification is server-owned. A missing request (404) is the
+    // normal state for a new account; any failure leaves the badge hidden
+    // rather than blocking profile editing.
+    getMyVerificationStatus(session.tokens.accessToken)
+      .then((status) => setIdentityVerified(status.state === 'approved'))
+      .catch(() => setIdentityVerified(false));
+
     getProfile(session.tokens.accessToken)
       .then((loaded) => {
         applyProfile(loaded);
@@ -205,11 +232,21 @@ export default function ProfilePage() {
           lastName: loaded.lastName,
           diploma: loaded.diploma ?? '',
           university: loaded.university ?? '',
+          nationality: loaded.nationality ?? '',
+          studyLevel: loaded.studyLevel ?? '',
+          maxBudgetTnd: loaded.maxBudgetTnd,
+          interests: loaded.interests ?? [],
           skills: loaded.skills ?? [],
           links: loaded.links ?? [],
           curriculum: loaded.curriculum ?? [],
         });
         setSkillsInput((loaded.skills ?? []).join(', '));
+        setInterestsInput((loaded.interests ?? []).join(', '));
+        setMaxBudgetInput(
+          loaded.maxBudgetTnd !== undefined && loaded.maxBudgetTnd !== null
+            ? String(loaded.maxBudgetTnd)
+            : ''
+        );
         setLinks(loaded.links ?? []);
         setCurriculum((loaded.curriculum ?? []).map(toDraft));
         // An existing profile starts collapsed; the header card is the
@@ -231,7 +268,9 @@ export default function ProfilePage() {
         } else {
           setTone('error');
           setMessages(
-            error instanceof ApiError ? error.messages : ['Network error.']
+            error instanceof ApiError
+              ? error.messages
+              : [t('auth.networkError')]
           );
         }
       })
@@ -263,8 +302,18 @@ export default function ProfilePage() {
     }
 
     const { accessToken } = session.tokens;
+    const trimmedBudget = maxBudgetInput.trim();
+    const parsedBudget =
+      trimmedBudget === '' ? undefined : Number(trimmedBudget);
     const payload: CreateProfileRequest = {
       ...form,
+      nationality: form.nationality?.trim() || undefined,
+      studyLevel: form.studyLevel?.trim() || undefined,
+      maxBudgetTnd:
+        parsedBudget !== undefined && Number.isFinite(parsedBudget)
+          ? parsedBudget
+          : undefined,
+      interests: parseList(interestsInput),
       skills: parseList(skillsInput),
       links: [...new Set(links.map((link) => link.trim()).filter(Boolean))],
       curriculum: curriculum.map(toEntry),
@@ -284,11 +333,11 @@ export default function ProfilePage() {
         : await createProfile(accessToken, payload);
       applyProfile(saved);
       setTone('success');
-      setMessages(['Profile saved.']);
+      setMessages([t('profile.saved')]);
     } catch (error) {
       setTone('error');
       setMessages(
-        error instanceof ApiError ? error.messages : ['Network error.']
+        error instanceof ApiError ? error.messages : [t('auth.networkError')]
       );
     } finally {
       setBusy(false);
@@ -404,7 +453,7 @@ export default function ProfilePage() {
         <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 md:py-20">
           <div className="card p-6 sm:p-8">
             <p className="text-sm text-ink-500 dark:text-ink-300">
-              Loading your profile…
+              {t('profile.loading')}
             </p>
           </div>
         </section>
@@ -426,19 +475,21 @@ export default function ProfilePage() {
     .charAt(0)}`.toUpperCase();
   const displayName =
     [form.firstName, form.lastName].filter(Boolean).join(' ').trim() ||
-    'Your profile';
+    t('profile.yourProfile');
   const headline =
     [form.diploma, form.university].filter(Boolean).join(' · ') ||
-    'Add your diploma and university to stand out.';
+    t('profile.headlineFallback');
   const profileSummary =
     [form.diploma, form.university].filter(Boolean).join(' · ') ||
-    'Add your studies, skills and links.';
+    t('profile.profileSummaryFallback');
 
-  const stats = [
-    { label: 'Skills', value: parseList(skillsInput).length },
-    { label: 'Links', value: links.filter((link) => link.trim()).length },
-    { label: 'Documents', value: uploads.length },
-  ];
+  const stats = isStudent
+    ? [
+        { label: 'Skills', value: parseList(skillsInput).length },
+        { label: 'Links', value: links.filter((link) => link.trim()).length },
+        { label: 'Documents', value: uploads.length },
+      ]
+    : [{ label: 'Links', value: links.filter((link) => link.trim()).length }];
 
   const selectedPhoto =
     uploads.find((upload) => upload.id === photoUploadId) ??
@@ -491,6 +542,16 @@ export default function ProfilePage() {
                     <h1 className="min-w-0 truncate font-display text-2xl font-semibold tracking-tight text-ink-900 dark:text-white">
                       {displayName}
                     </h1>
+                    {identityVerified ? (
+                      <span role="status" aria-live="polite">
+                        <StatusBadge
+                          tone="neutral"
+                          className="px-2 py-0 text-[10px] leading-4"
+                        >
+                          {t('profile.verified')}
+                        </StatusBadge>
+                      </span>
+                    ) : null}
                     <SocialLinks links={links} />
                   </div>
                   <p className="mt-1.5 truncate text-sm text-ink-500 dark:text-ink-300">
@@ -509,7 +570,7 @@ export default function ProfilePage() {
                 onClick={openProfileEditor}
                 className="self-start px-6 sm:mt-1"
               >
-                Edit profile
+                {t('profile.editProfile')}
               </Button>
             </div>
 
@@ -531,17 +592,19 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <ProfileDocuments
-          uploads={documentPool}
-          cvId={cvUploadId}
-          diplomaId={diplomaUploadId}
-          certificationIds={certificationUploadIds}
-          onPreview={setPreviewDocument}
-        />
+        {isStudent && (
+          <ProfileDocuments
+            uploads={documentPool}
+            cvId={cvUploadId}
+            diplomaId={diplomaUploadId}
+            certificationIds={certificationUploadIds}
+            onPreview={setPreviewDocument}
+          />
+        )}
 
         <CollapsibleSection
           id="profile-information"
-          title="Profile information"
+          title={t('profile.profileInfo')}
           description={profileSummary}
           open={profileOpen}
           onOpenChange={setProfileOpen}
@@ -550,7 +613,7 @@ export default function ProfilePage() {
           <form onSubmit={submit} className="space-y-6" aria-busy={busy}>
             <Alert messages={messages} tone={tone} />
 
-            <FormSection title="Cover colour" divider={false}>
+            <FormSection title={t('profile.coverColour')} divider={false}>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="color"
@@ -561,7 +624,7 @@ export default function ProfilePage() {
                     setBannerColor(event.target.value);
                     setBannerCustom(true);
                   }}
-                  aria-label="Cover colour"
+                  aria-label={t('profile.coverColour')}
                   aria-describedby="banner-color-hint"
                   aria-invalid={invalidBanner ? true : undefined}
                   className="h-10 w-14 cursor-pointer rounded-lg border border-ink-300 bg-white p-1 shadow-sm dark:border-white/15 dark:bg-white/5 dark:shadow-none"
@@ -578,27 +641,26 @@ export default function ProfilePage() {
                     setBannerCustom(false);
                   }}
                 >
-                  Use brand red
+                  {t('profile.useBrandRed')}
                 </Button>
               </div>
               <p
                 id="banner-color-hint"
                 className="mt-1 text-xs text-ink-500 dark:text-ink-400"
               >
-                Choose a mid-tone colour; very pale, very dark or grey colours
-                are rejected.
+                {t('profile.coverHint')}
               </p>
               {invalidBanner ? (
                 <p
                   role="alert"
                   className="mt-1 text-xs text-brand-600 dark:text-brand-300"
                 >
-                  Choose a stronger mid-tone colour before saving.
+                  {t('profile.coverInvalid')}
                 </p>
               ) : null}
             </FormSection>
 
-            <FormSection title="Personal details">
+            <FormSection title={t('profile.personalDetails')}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="First name"
@@ -620,34 +682,83 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <Field
-                label="Diploma"
-                name="diploma"
-                value={form.diploma ?? ''}
-                onChange={(event) => update('diploma')(event.target.value)}
-                hint="For example: Baccalauréat, Licence, or your current qualification."
-                maxLength={200}
-              />
-
-              <Field
-                label="University"
-                name="university"
-                value={form.university ?? ''}
-                onChange={(event) => update('university')(event.target.value)}
-                hint="Your current or most recent institution."
-                maxLength={200}
-              />
+              {isStudent && (
+                <>
+                  <Field
+                    label="Diploma"
+                    name="diploma"
+                    value={form.diploma ?? ''}
+                    onChange={(event) => update('diploma')(event.target.value)}
+                    hint="For example: Baccalauréat, Licence, or your current qualification."
+                    maxLength={200}
+                  />
+                  <Field
+                    label="University"
+                    name="university"
+                    value={form.university ?? ''}
+                    onChange={(event) =>
+                      update('university')(event.target.value)
+                    }
+                    hint="Your current or most recent institution."
+                    maxLength={200}
+                  />
+                  <Field
+                    label="Nationality"
+                    name="nationality"
+                    value={form.nationality ?? ''}
+                    onChange={(event) =>
+                      update('nationality')(event.target.value)
+                    }
+                    hint="Used for program recommendation matching."
+                    maxLength={100}
+                  />
+                  <Field
+                    label="Study level"
+                    name="studyLevel"
+                    value={form.studyLevel ?? ''}
+                    onChange={(event) =>
+                      update('studyLevel')(event.target.value)
+                    }
+                    hint="For example: Baccalauréat, Licence, Master, Doctorat."
+                    maxLength={100}
+                  />
+                  <Field
+                    label="Maximum budget (TND)"
+                    name="maxBudgetTnd"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={maxBudgetInput}
+                    onChange={(event) => setMaxBudgetInput(event.target.value)}
+                    hint="Your maximum annual study budget in Tunisian Dinar."
+                  />
+                </>
+              )}
             </FormSection>
 
-            <FormSection title="Skills & links">
-              <Field
-                label="Skills"
-                name="skills"
-                value={skillsInput}
-                onChange={(event) => setSkillsInput(event.target.value)}
-                hint="Comma-separated, up to 50. For example: React, Python, Arabic."
-                maxLength={1000}
-              />
+            <FormSection
+              title={isStudent ? t('profile.skillsLinks') : t('profile.links')}
+            >
+              {isStudent && (
+                <>
+                  <Field
+                    label="Interests"
+                    name="interests"
+                    value={interestsInput}
+                    onChange={(event) => setInterestsInput(event.target.value)}
+                    hint="Comma-separated academic/professional interests used for recommendations. For example: AI, Data Science, Medicine."
+                    maxLength={1000}
+                  />
+                  <Field
+                    label="Skills"
+                    name="skills"
+                    value={skillsInput}
+                    onChange={(event) => setSkillsInput(event.target.value)}
+                    hint="Comma-separated, up to 50. For example: React, Python, Arabic."
+                    maxLength={1000}
+                  />
+                </>
+              )}
 
               <fieldset className="space-y-3">
                 <legend className="text-sm font-semibold text-ink-900 dark:text-white">
@@ -682,7 +793,7 @@ export default function ProfilePage() {
                       size="sm"
                       onClick={() => removeLink(index)}
                     >
-                      Remove
+                      {t('profile.removeLink')}
                     </Button>
                   </div>
                 ))}
@@ -693,139 +804,149 @@ export default function ProfilePage() {
                   onClick={addLink}
                   disabled={links.length >= 10}
                 >
-                  Add link
+                  {t('profile.addLink')}
                 </Button>
               </fieldset>
             </FormSection>
 
-            <FormSection title="Curriculum">
-              <div className="space-y-3">
-                {curriculum.map((row, index) => (
-                  <div
-                    key={index}
-                    className="grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2 dark:border-white/10"
+            {isStudent && (
+              <FormSection title={t('profile.curriculum')}>
+                <div className="space-y-3">
+                  {curriculum.map((row, index) => (
+                    <div
+                      key={index}
+                      className="grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2 dark:border-white/10"
+                    >
+                      <Field
+                        label="Institution"
+                        name={`curriculum-${index}-institution`}
+                        value={row.institution}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'institution'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                        required
+                      />
+                      <Field
+                        label="Degree"
+                        name={`curriculum-${index}-degree`}
+                        value={row.degree}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'degree'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                        required
+                      />
+                      <Field
+                        label="Field (optional)"
+                        name={`curriculum-${index}-field`}
+                        value={row.field}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'field'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                      />
+                      <div className="grid grid-cols-2 gap-4">
+                        <Field
+                          label="Start year"
+                          name={`curriculum-${index}-startYear`}
+                          type="number"
+                          min={1900}
+                          max={2100}
+                          value={row.startYear}
+                          onChange={(event) =>
+                            updateCurriculumRow(
+                              index,
+                              'startYear'
+                            )(event.target.value)
+                          }
+                        />
+                        <Field
+                          label="End year"
+                          name={`curriculum-${index}-endYear`}
+                          type="number"
+                          min={1900}
+                          max={2100}
+                          value={row.endYear}
+                          onChange={(event) =>
+                            updateCurriculumRow(
+                              index,
+                              'endYear'
+                            )(event.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setCurriculum((rows) =>
+                              rows.filter((_, i) => i !== index)
+                            )
+                          }
+                        >
+                          {t('profile.removeEntry')}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setCurriculum((rows) => [...rows, EMPTY_CURRICULUM_ROW])
+                    }
                   >
-                    <Field
-                      label="Institution"
-                      name={`curriculum-${index}-institution`}
-                      value={row.institution}
-                      onChange={(event) =>
-                        updateCurriculumRow(
-                          index,
-                          'institution'
-                        )(event.target.value)
-                      }
-                      maxLength={200}
-                      required
-                    />
-                    <Field
-                      label="Degree"
-                      name={`curriculum-${index}-degree`}
-                      value={row.degree}
-                      onChange={(event) =>
-                        updateCurriculumRow(index, 'degree')(event.target.value)
-                      }
-                      maxLength={200}
-                      required
-                    />
-                    <Field
-                      label="Field (optional)"
-                      name={`curriculum-${index}-field`}
-                      value={row.field}
-                      onChange={(event) =>
-                        updateCurriculumRow(index, 'field')(event.target.value)
-                      }
-                      maxLength={200}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field
-                        label="Start year"
-                        name={`curriculum-${index}-startYear`}
-                        type="number"
-                        min={1900}
-                        max={2100}
-                        value={row.startYear}
-                        onChange={(event) =>
-                          updateCurriculumRow(
-                            index,
-                            'startYear'
-                          )(event.target.value)
-                        }
-                      />
-                      <Field
-                        label="End year"
-                        name={`curriculum-${index}-endYear`}
-                        type="number"
-                        min={1900}
-                        max={2100}
-                        value={row.endYear}
-                        onChange={(event) =>
-                          updateCurriculumRow(
-                            index,
-                            'endYear'
-                          )(event.target.value)
-                        }
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          setCurriculum((rows) =>
-                            rows.filter((_, i) => i !== index)
-                          )
-                        }
-                      >
-                        Remove entry
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setCurriculum((rows) => [...rows, EMPTY_CURRICULUM_ROW])
-                  }
-                >
-                  Add curriculum entry
-                </Button>
-              </div>
-            </FormSection>
+                    {t('profile.addCurriculum')}
+                  </Button>
+                </div>
+              </FormSection>
+            )}
 
             <div className="flex justify-end pt-2">
               <Button type="submit" disabled={busy || invalidBanner}>
                 {busy
-                  ? 'Saving…'
+                  ? t('profile.saving')
                   : profileId
-                    ? 'Save changes'
-                    : 'Create profile'}
+                    ? t('profile.saveChanges')
+                    : t('profile.createProfile')}
               </Button>
             </div>
           </form>
         </CollapsibleSection>
 
-        <DocumentsPanel
-          uploads={uploads}
-          onUploadsChange={handleUploadsChange}
-          onUploaded={handleUploaded}
-          purpose={uploadPurpose}
-          onPurposeChange={setUploadPurpose}
-          open={documentsOpen}
-          onOpenChange={setDocumentsOpen}
-          profileId={profileId}
-          attachments={{
-            photoId: photoUploadId,
-            cvId: cvUploadId,
-            diplomaId: diplomaUploadId,
-            certificationIds: certificationUploadIds,
-          }}
-          onSetProfileSlot={setProfileSlot}
-          onPreview={setPreviewDocument}
-        />
+        {isStudent && (
+          <DocumentsPanel
+            uploads={uploads}
+            onUploadsChange={handleUploadsChange}
+            onUploaded={handleUploaded}
+            purpose={uploadPurpose}
+            onPurposeChange={setUploadPurpose}
+            open={documentsOpen}
+            onOpenChange={setDocumentsOpen}
+            profileId={profileId}
+            attachments={{
+              photoId: photoUploadId,
+              cvId: cvUploadId,
+              diplomaId: diplomaUploadId,
+              certificationIds: certificationUploadIds,
+            }}
+            onSetProfileSlot={setProfileSlot}
+            onPreview={setPreviewDocument}
+          />
+        )}
       </section>
 
       {previewDocument ? (
