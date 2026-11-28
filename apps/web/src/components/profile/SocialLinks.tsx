@@ -46,10 +46,16 @@ export default function SocialLinks({ links }: SocialLinksProps) {
     const platform = socialPlatformForUrl(trimmed);
     // One icon per platform: twitter.com and x.com both map to X, and
     // duplicate profile entries should not render duplicate icons.
-    // Explicit http(s) guard is defense-in-depth and satisfies static analysis.
-    if (platform && !seen.has(platform) && /^https?:\/\//i.test(trimmed)) {
-      seen.add(platform);
-      items.push({ url: trimmed, platform });
+    if (platform && !seen.has(platform)) {
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          seen.add(platform);
+          items.push({ url: parsed.href, platform });
+        }
+      } catch {
+        // Ignore invalid URLs; socialPlatformForUrl already filters most cases.
+      }
     }
   }
 
