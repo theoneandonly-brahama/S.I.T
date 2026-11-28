@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCanPublishScholarship,
   normalizeScholarshipInput,
+  normalizeScholarshipPatch,
   validateScholarshipExternalBoundary,
 } from './scholarship.domain.js';
 
@@ -44,5 +46,16 @@ describe('scholarship domain', () => {
 
   it('validates boundary on patch merge', () => {
     expect(() => validateScholarshipExternalBoundary(true, null)).toThrow();
+  });
+
+  it('patch normalizes fields', () => {
+    const p = normalizeScholarshipPatch({ title: 'T2', slug: 't2', description: 'd', eligibilityCriteria: 'e', amount: '100', coverage: 'full', currency: 'TND', openingDate: '2026-01-01', closingDate: '2026-02-01', isExternal: true, externalUrl: 'https://e.com', organizationId: 'o1', defaultLocale: 'en', translations: [{ locale: 'en', title: 'T2', description: 'd', eligibilityCriteria: 'e' }] });
+    expect(p.title).toBe('T2');
+    expect(p.isExternal).toBe(true);
+  });
+
+  it('assertCanPublishScholarship rejects archived', () => {
+    expect(() => assertCanPublishScholarship('ARCHIVED')).toThrow();
+    expect(() => assertCanPublishScholarship('DRAFT')).not.toThrow();
   });
 });

@@ -261,6 +261,9 @@ jobs:
       # (10/min/route) would 429 the later tests. Raising it for this
       # job only; the shipped Compose default stays 10.
       THROTTLE_LIMIT: '1000'
+      # E2E relies on the dev confirmation seam (registration token returned
+      # in response). Compose defaults to production; override for this job.
+      NODE_ENV: 'development'
       # The Vite dev proxy must reach the container over IPv4: `localhost`
       # can resolve to ::1 on Linux runners while the API binds 0.0.0.0.
       SIT_API_TARGET: 'http://127.0.0.1:3000'
