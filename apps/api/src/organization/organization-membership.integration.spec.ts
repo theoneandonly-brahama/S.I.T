@@ -225,11 +225,36 @@ describe('Organization Membership API (integration, real PostgreSQL)', () => {
     const eligible = await registerAndLogin('mem-eligible-user');
     const activeMember = await registerAndLogin('mem-eligible-active');
     const student = await registerAndLogin('mem-eligible-student');
-    await prisma.account.update({ where: { id: admin.accountId }, data: { role: 'SUPER_ADMINISTRATOR' } });
-    await prisma.account.update({ where: { id: eligible.accountId }, data: { role: 'UNIVERSITY_EMPLOYEE' } });
-    await prisma.account.update({ where: { id: activeMember.accountId }, data: { role: 'UNIVERSITY_EMPLOYEE' } });
-    await prisma.profile.create({ data: { accountId: eligible.accountId, firstName: 'Eligible', lastName: 'User' } }).catch(() => {});
-    await prisma.profile.create({ data: { accountId: activeMember.accountId, firstName: 'Active', lastName: 'Member' } }).catch(() => {});
+    await prisma.account.update({
+      where: { id: admin.accountId },
+      data: { role: 'SUPER_ADMINISTRATOR' },
+    });
+    await prisma.account.update({
+      where: { id: eligible.accountId },
+      data: { role: 'UNIVERSITY_EMPLOYEE' },
+    });
+    await prisma.account.update({
+      where: { id: activeMember.accountId },
+      data: { role: 'UNIVERSITY_EMPLOYEE' },
+    });
+    await prisma.profile
+      .create({
+        data: {
+          accountId: eligible.accountId,
+          firstName: 'Eligible',
+          lastName: 'User',
+        },
+      })
+      .catch(() => {});
+    await prisma.profile
+      .create({
+        data: {
+          accountId: activeMember.accountId,
+          firstName: 'Active',
+          lastName: 'Member',
+        },
+      })
+      .catch(() => {});
 
     const org = await request(server)
       .post('/organizations')
@@ -252,7 +277,13 @@ describe('Organization Membership API (integration, real PostgreSQL)', () => {
     expect(ids).toContain(eligible.accountId);
     expect(ids).not.toContain(activeMember.accountId);
     expect(ids).not.toContain(student.accountId);
-    const eligibleRow = res.body.find((a: { accountId: string }) => a.accountId === eligible.accountId);
-    expect(eligibleRow).toMatchObject({ email: expect.any(String), firstName: 'Eligible', lastName: 'User' });
+    const eligibleRow = res.body.find(
+      (a: { accountId: string }) => a.accountId === eligible.accountId
+    );
+    expect(eligibleRow).toMatchObject({
+      email: expect.any(String),
+      firstName: 'Eligible',
+      lastName: 'User',
+    });
   });
 });

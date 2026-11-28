@@ -94,7 +94,11 @@ describe('OrganizationService', () => {
         publishedAt: null,
         translations: {
           create: [
-            { locale: 'fr', name: 'University of Tunis', description: 'Public' },
+            {
+              locale: 'fr',
+              name: 'University of Tunis',
+              description: 'Public',
+            },
           ],
         },
       },

@@ -24,27 +24,44 @@ export class OrganizationInvitationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly mail: MailCarrierService,
+    private readonly mail: MailCarrierService
   ) {}
 
-  async create(organizationId: string, createdByAccountId: string, input: { email: string; role: string }) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } });
+  async create(
+    organizationId: string,
+    createdByAccountId: string,
+    input: { email: string; role: string }
+  ) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true },
+    });
     if (!org) throw new NotFoundException('Organization not found.');
 
-    let email: string; let role: 'ORGANIZATION_ADMIN' | 'ORGANIZATION_MEMBER';
+    let email: string;
+    let role: 'ORGANIZATION_ADMIN' | 'ORGANIZATION_MEMBER';
     try {
       email = normalizeInvitationEmail(input.email);
       role = normalizeInvitationRole(input.role);
     } catch (e) {
-      if (e instanceof OrganizationInvitationDomainError) throw new BadRequestException(e.message);
+      if (e instanceof OrganizationInvitationDomainError)
+        throw new BadRequestException(e.message);
       throw e;
     }
 
     const existingPending = await this.prisma.organizationInvitation.findFirst({
-      where: { organizationId, email, status: 'PENDING', expiresAt: { gt: new Date() } },
+      where: {
+        organizationId,
+        email,
+        status: 'PENDING',
+        expiresAt: { gt: new Date() },
+      },
       select: { id: true },
     });
-    if (existingPending) throw new ConflictException('A pending invitation already exists for this email.');
+    if (existingPending)
+      throw new ConflictException(
+        'A pending invitation already exists for this email.'
+      );
 
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
@@ -52,7 +69,15 @@ export class OrganizationInvitationService {
 
     const invitation = await this.prisma.$transaction(async (tx) => {
       const created = await tx.organizationInvitation.create({
-        data: { organizationId, email, role, tokenHash, expiresAt, status: 'PENDING', createdByAccountId },
+        data: {
+          organizationId,
+          email,
+          role,
+          tokenHash,
+          expiresAt,
+          status: 'PENDING',
+          createdByAccountId,
+        },
       });
       const actorRef = await this.audit.actorRefFor(tx, createdByAccountId);
       await this.audit.recordOrganizationMembership(tx, {
@@ -84,9 +109,16 @@ export class OrganizationInvitationService {
     });
   }
 
-  async revoke(organizationId: string, invitationId: string, actorAccountId: string) {
+  async revoke(
+    organizationId: string,
+    invitationId: string,
+    actorAccountId: string
+  ) {
     const inv = await this.requireInvitation(organizationId, invitationId);
-    if (inv.status !== 'PENDING' && inv.status !== 'ACCEPTED_PENDING_APPROVAL') {
+    if (
+      inv.status !== 'PENDING' &&
+      inv.status !== 'ACCEPTED_PENDING_APPROVAL'
+    ) {
       throw new BadRequestException('Only pending invitations can be revoked.');
     }
     return this.prisma.$transaction(async (tx) => {
@@ -98,7 +130,11 @@ export class OrganizationInvitationService {
       await this.audit.recordOrganizationMembership(tx, {
         organizationId,
         invitationId,
-        membershipId: await this.findMembershipIdForInvite(tx, organizationId, inv.email),
+        membershipId: await this.findMembershipIdForInvite(
+          tx,
+          organizationId,
+          inv.email
+        ),
         actorRef,
         actorKind: 'REVIEWER',
         transition: 'invite_revoke',
@@ -107,7 +143,11 @@ export class OrganizationInvitationService {
       });
       if (inv.status === 'ACCEPTED_PENDING_APPROVAL') {
         await tx.organizationMembership.updateMany({
-          where: { organizationId, account: { email: inv.email }, status: 'PENDING_PLATFORM_VALIDATION' },
+          where: {
+            organizationId,
+            account: { email: inv.email },
+            status: 'PENDING_PLATFORM_VALIDATION',
+          },
           data: { status: 'REVOKED' },
         });
       }
@@ -116,29 +156,51 @@ export class OrganizationInvitationService {
   }
 
   async accept(token: string, actorAccountId: string) {
-    const tokenHash = createHash('sha256').update(token ?? '').digest('hex');
-    const inv = await this.prisma.organizationInvitation.findUnique({ where: { tokenHash } });
+    const tokenHash = createHash('sha256')
+      .update(token ?? '')
+      .digest('hex');
+    const inv = await this.prisma.organizationInvitation.findUnique({
+      where: { tokenHash },
+    });
     if (!inv) throw new NotFoundException('Invitation not found.');
-    if (inv.status === 'REVOKED') throw new BadRequestException('Invitation has been revoked.');
-    if (inv.status === 'APPROVED' || inv.status === 'ACCEPTED_PENDING_APPROVAL') throw new ConflictException('Invitation already accepted.');
-    if (isInvitationExpired(inv.expiresAt)) throw new BadRequestException('Invitation has expired.');
+    if (inv.status === 'REVOKED')
+      throw new BadRequestException('Invitation has been revoked.');
+    if (inv.status === 'APPROVED' || inv.status === 'ACCEPTED_PENDING_APPROVAL')
+      throw new ConflictException('Invitation already accepted.');
+    if (isInvitationExpired(inv.expiresAt))
+      throw new BadRequestException('Invitation has expired.');
 
-    const account = await this.prisma.account.findUnique({ where: { id: actorAccountId }, select: { id: true, email: true, isBanned: true } });
+    const account = await this.prisma.account.findUnique({
+      where: { id: actorAccountId },
+      select: { id: true, email: true, isBanned: true },
+    });
     if (!account) throw new UnauthorizedException('Invalid credentials.');
     if (account.isBanned) throw new ForbiddenException('Account is banned.');
     if (account.email.toLowerCase() !== inv.email.toLowerCase()) {
-      throw new ForbiddenException('Invitation email does not match the authenticated account.');
+      throw new ForbiddenException(
+        'Invitation email does not match the authenticated account.'
+      );
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const current = await tx.organizationInvitation.findUnique({ where: { id: inv.id } });
-      if (!current || current.status !== 'PENDING') throw new ConflictException('Invitation is no longer pending.');
-      if (isInvitationExpired(current.expiresAt)) throw new BadRequestException('Invitation has expired.');
+      const current = await tx.organizationInvitation.findUnique({
+        where: { id: inv.id },
+      });
+      if (!current || current.status !== 'PENDING')
+        throw new ConflictException('Invitation is no longer pending.');
+      if (isInvitationExpired(current.expiresAt))
+        throw new BadRequestException('Invitation has expired.');
 
       const existingMembership = await tx.organizationMembership.findUnique({
-        where: { organizationId_accountId: { organizationId: inv.organizationId, accountId: actorAccountId } },
+        where: {
+          organizationId_accountId: {
+            organizationId: inv.organizationId,
+            accountId: actorAccountId,
+          },
+        },
       });
-      if (existingMembership?.status === 'ACTIVE') throw new ConflictException('Account is already an active member.');
+      if (existingMembership?.status === 'ACTIVE')
+        throw new ConflictException('Account is already an active member.');
 
       const membership = existingMembership
         ? await tx.organizationMembership.update({
@@ -157,7 +219,11 @@ export class OrganizationInvitationService {
 
       const updated = await tx.organizationInvitation.update({
         where: { id: inv.id },
-        data: { status: 'ACCEPTED_PENDING_APPROVAL', acceptedAt: new Date(), acceptedByAccountId: actorAccountId },
+        data: {
+          status: 'ACCEPTED_PENDING_APPROVAL',
+          acceptedAt: new Date(),
+          acceptedByAccountId: actorAccountId,
+        },
       });
 
       const actorRef = await this.audit.actorRefFor(tx, actorAccountId);
@@ -176,23 +242,40 @@ export class OrganizationInvitationService {
     });
   }
 
-  async approve(organizationId: string, invitationId: string, actorAccountId: string) {
+  async approve(
+    organizationId: string,
+    invitationId: string,
+    actorAccountId: string
+  ) {
     const inv = await this.requireInvitation(organizationId, invitationId);
     if (inv.status !== 'ACCEPTED_PENDING_APPROVAL') {
-      throw new BadRequestException('Invitation must be accepted and pending platform approval.');
+      throw new BadRequestException(
+        'Invitation must be accepted and pending platform approval.'
+      );
     }
-    if (!inv.acceptedByAccountId) throw new BadRequestException('Invitation has no accepted account.');
+    if (!inv.acceptedByAccountId)
+      throw new BadRequestException('Invitation has no accepted account.');
 
     return this.prisma.$transaction(async (tx) => {
       const updatedInvitation = await tx.organizationInvitation.update({
         where: { id: invitationId },
-        data: { status: 'APPROVED', approvedAt: new Date(), approvedByAccountId: actorAccountId },
+        data: {
+          status: 'APPROVED',
+          approvedAt: new Date(),
+          approvedByAccountId: actorAccountId,
+        },
       });
 
       const membership = await tx.organizationMembership.findUnique({
-        where: { organizationId_accountId: { organizationId, accountId: inv.acceptedByAccountId! } },
+        where: {
+          organizationId_accountId: {
+            organizationId,
+            accountId: inv.acceptedByAccountId!,
+          },
+        },
       });
-      if (!membership) throw new NotFoundException('Pending membership not found.');
+      if (!membership)
+        throw new NotFoundException('Pending membership not found.');
       const updatedMembership = await tx.organizationMembership.update({
         where: { id: membership.id },
         data: { status: 'ACTIVE', role: inv.role },
@@ -215,20 +298,40 @@ export class OrganizationInvitationService {
   }
 
   private async requireOrg(organizationId: string) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
+    });
     if (!org) throw new NotFoundException('Organization not found.');
   }
 
-  private async requireInvitation(organizationId: string, invitationId: string) {
-    const inv = await this.prisma.organizationInvitation.findFirst({ where: { id: invitationId, organizationId } });
+  private async requireInvitation(
+    organizationId: string,
+    invitationId: string
+  ) {
+    const inv = await this.prisma.organizationInvitation.findFirst({
+      where: { id: invitationId, organizationId },
+    });
     if (!inv) throw new NotFoundException('Invitation not found.');
     return inv;
   }
 
-  private async findMembershipIdForInvite(tx: Prisma.TransactionClient, organizationId: string, email: string) {
-    const account = await tx.account.findUnique({ where: { email }, select: { id: true } });
+  private async findMembershipIdForInvite(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    email: string
+  ) {
+    const account = await tx.account.findUnique({
+      where: { email },
+      select: { id: true },
+    });
     if (!account) return null;
-    const m = await tx.organizationMembership.findUnique({ where: { organizationId_accountId: { organizationId, accountId: account.id } }, select: { id: true } });
+    const m = await tx.organizationMembership.findUnique({
+      where: {
+        organizationId_accountId: { organizationId, accountId: account.id },
+      },
+      select: { id: true },
+    });
     return m?.id ?? null;
   }
 }

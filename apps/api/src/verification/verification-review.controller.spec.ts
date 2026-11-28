@@ -65,7 +65,11 @@ describe('VerificationReviewController', () => {
   it('requires reviewer platform roles', () => {
     expect(
       new Reflector().get(ROLES_KEY, VerificationReviewController)
-    ).toEqual([Role.SUB_ADMINISTRATOR, Role.SUPER_ADMINISTRATOR, Role.PLATFORM_STAFF]);
+    ).toEqual([
+      Role.SUB_ADMINISTRATOR,
+      Role.SUPER_ADMINISTRATOR,
+      Role.PLATFORM_STAFF,
+    ]);
   });
 
   it('maps queue rows with full flag detail', async () => {

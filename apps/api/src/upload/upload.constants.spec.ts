@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { isSquareImage, matchesMimeMagic, readImageDimensions } from './upload.constants.js';
+import {
+  isSquareImage,
+  matchesMimeMagic,
+  readImageDimensions,
+} from './upload.constants.js';
 
 describe('matchesMimeMagic', () => {
   it('accepts a JPEG buffer', () => {
@@ -110,39 +114,95 @@ describe('readImageDimensions', () => {
     Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').copy(png);
     png.writeUInt32BE(64, 16);
     png.writeUInt32BE(32, 20);
-    expect(readImageDimensions(png, 'image/png')).toEqual({ width: 64, height: 32 });
+    expect(readImageDimensions(png, 'image/png')).toEqual({
+      width: 64,
+      height: 32,
+    });
   });
 
   it('returns null for short PNG buffer', () => {
-    expect(readImageDimensions(Buffer.from([0x89, 0x50]), 'image/png')).toBeNull();
+    expect(
+      readImageDimensions(Buffer.from([0x89, 0x50]), 'image/png')
+    ).toBeNull();
   });
 
   it('reads JPEG dimensions from SOF marker', () => {
     // SOI + SOF0 marker with height=16, width=32
     const jpeg = Buffer.from([
-      0xff, 0xd8, // SOI
-      0xff, 0xc0, // SOF0
-      0x00, 0x11, // length
-      0x08,       // precision
-      0x00, 0x10, // height
-      0x00, 0x20, // width
-      0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+      0xff,
+      0xd8, // SOI
+      0xff,
+      0xc0, // SOF0
+      0x00,
+      0x11, // length
+      0x08, // precision
+      0x00,
+      0x10, // height
+      0x00,
+      0x20, // width
+      0x03,
+      0x01,
+      0x22,
+      0x00,
+      0x02,
+      0x11,
+      0x01,
+      0x03,
+      0x11,
+      0x01,
     ]);
-    expect(readImageDimensions(jpeg, 'image/jpeg')).toEqual({ width: 32, height: 16 });
+    expect(readImageDimensions(jpeg, 'image/jpeg')).toEqual({
+      width: 32,
+      height: 16,
+    });
   });
 
   it('skips non-SOF JPEG markers and handles malformed marker', () => {
     const jpeg = Buffer.from([
-      0xff, 0xd8, // SOI
-      0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, // APP0, length 4
-      0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x05, 0x00, 0x05, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+      0xff,
+      0xd8, // SOI
+      0xff,
+      0xe0,
+      0x00,
+      0x04,
+      0x00,
+      0x00, // APP0, length 4
+      0xff,
+      0xc0,
+      0x00,
+      0x11,
+      0x08,
+      0x00,
+      0x05,
+      0x00,
+      0x05,
+      0x03,
+      0x01,
+      0x22,
+      0x00,
+      0x02,
+      0x11,
+      0x01,
+      0x03,
+      0x11,
+      0x01,
     ]);
-    expect(readImageDimensions(jpeg, 'image/jpeg')).toEqual({ width: 5, height: 5 });
+    expect(readImageDimensions(jpeg, 'image/jpeg')).toEqual({
+      width: 5,
+      height: 5,
+    });
   });
 
   it('returns null for unsupported type or invalid jpeg', () => {
-    expect(readImageDimensions(Buffer.from('%PDF'), 'application/pdf')).toBeNull();
-    expect(readImageDimensions(Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x01]), 'image/jpeg')).toBeNull();
+    expect(
+      readImageDimensions(Buffer.from('%PDF'), 'application/pdf')
+    ).toBeNull();
+    expect(
+      readImageDimensions(
+        Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x01]),
+        'image/jpeg'
+      )
+    ).toBeNull();
   });
 });
 

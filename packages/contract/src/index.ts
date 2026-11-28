@@ -694,9 +694,11 @@ export interface ProgramPublicationReadinessResponse {
 // =============================================================================
 
 export type AlternanceOfferStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type AlternanceContractType = 'APPRENTICESHIP' | 'INTERNSHIP' | 'PROFESSIONAL_CONTRACT' | 'OTHER';
+export type AlternanceContractType =
+  'APPRENTICESHIP' | 'INTERNSHIP' | 'PROFESSIONAL_CONTRACT' | 'OTHER';
 export type ScholarshipStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type FavoriteTargetType = 'PROGRAM' | 'ORGANIZATION' | 'ALTERNANCE_OFFER' | 'SCHOLARSHIP';
+export type FavoriteTargetType =
+  'PROGRAM' | 'ORGANIZATION' | 'ALTERNANCE_OFFER' | 'SCHOLARSHIP';
 
 export interface AlternanceOfferTranslationResponse {
   locale: ProgramLocale;

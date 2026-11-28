@@ -6,10 +6,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
-import { Prisma, type Organization, type OrganizationTranslation, type Role } from '@prisma/client';
+import {
+  Prisma,
+  type Organization,
+  type OrganizationTranslation,
+  type Role,
+} from '@prisma/client';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { OBJECT_STORAGE, type ObjectStoragePort } from '../storage/storage-contract.js';
+import {
+  OBJECT_STORAGE,
+  type ObjectStoragePort,
+} from '../storage/storage-contract.js';
 import { UploadService } from '../upload/upload.service.js';
 import {
   assertCanPublish,
@@ -36,7 +44,9 @@ export interface CreateOrganizationRecord {
   translations?: OrganizationTranslationInput[];
 }
 
-export type OrganizationWithTranslations = Organization & { translations: OrganizationTranslation[] };
+export type OrganizationWithTranslations = Organization & {
+  translations: OrganizationTranslation[];
+};
 const ORGANIZATION_INCLUDE = { translations: true } as const;
 
 @Injectable()
@@ -45,7 +55,7 @@ export class OrganizationService {
     private readonly prisma: PrismaService,
     private readonly uploads: UploadService,
     private readonly audit: AuditService,
-    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort
   ) {}
 
   async create(
@@ -122,7 +132,10 @@ export class OrganizationService {
   }
 
   async findById(id: string): Promise<OrganizationWithTranslations | null> {
-    return this.prisma.organization.findUnique({ where: { id }, include: ORGANIZATION_INCLUDE });
+    return this.prisma.organization.findUnique({
+      where: { id },
+      include: ORGANIZATION_INCLUDE,
+    });
   }
 
   async findBySlug(slug: string): Promise<OrganizationWithTranslations | null> {
@@ -132,14 +145,18 @@ export class OrganizationService {
     });
   }
 
-  async findPublishedBySlug(slug: string): Promise<OrganizationWithTranslations | null> {
+  async findPublishedBySlug(
+    slug: string
+  ): Promise<OrganizationWithTranslations | null> {
     return this.prisma.organization.findFirst({
       where: { slug: normalizeSlug(slug), status: 'PUBLISHED' },
       include: ORGANIZATION_INCLUDE,
     });
   }
 
-  async findPublishedById(id: string): Promise<OrganizationWithTranslations | null> {
+  async findPublishedById(
+    id: string
+  ): Promise<OrganizationWithTranslations | null> {
     return this.prisma.organization.findFirst({
       where: { id, status: 'PUBLISHED' },
       include: ORGANIZATION_INCLUDE,
@@ -180,7 +197,9 @@ export class OrganizationService {
     return { data, total };
   }
 
-  async getPublishedLogoAccess(slug: string): Promise<{ url: string; expiresAt: Date }> {
+  async getPublishedLogoAccess(
+    slug: string
+  ): Promise<{ url: string; expiresAt: Date }> {
     const organization = await this.prisma.organization.findFirst({
       where: { slug: normalizeSlug(slug), status: 'PUBLISHED' },
       select: { logoUploadId: true },
@@ -200,7 +219,7 @@ export class OrganizationService {
         contentType: upload.mimeType,
         contentDisposition: `inline; filename="${upload.originalName.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120) || 'logo'}"`,
       },
-      15 * 60,
+      15 * 60
     );
   }
 
@@ -221,10 +240,16 @@ export class OrganizationService {
       throw error;
     }
 
-    if (patch.organizationType !== undefined && patch.organizationType !== before.organizationType) {
-      const isPlatform = actor.role === 'SUPER_ADMINISTRATOR' || actor.role === 'PLATFORM_STAFF';
+    if (
+      patch.organizationType !== undefined &&
+      patch.organizationType !== before.organizationType
+    ) {
+      const isPlatform =
+        actor.role === 'SUPER_ADMINISTRATOR' || actor.role === 'PLATFORM_STAFF';
       if (!isPlatform) {
-        throw new ForbiddenException('Only platform administrators can change organizationType.');
+        throw new ForbiddenException(
+          'Only platform administrators can change organizationType.'
+        );
       }
     }
 
@@ -242,14 +267,17 @@ export class OrganizationService {
     const { translations, ...scalarPatch } = patch;
     const nextDefaultLocale = patch.defaultLocale ?? before.defaultLocale;
     const nextName = patch.name ?? before.name;
-    const nextDescription = patch.description !== undefined ? patch.description : before.description;
+    const nextDescription =
+      patch.description !== undefined ? patch.description : before.description;
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         if (translations) {
           for (const t of translations) {
             await tx.organizationTranslation.upsert({
-              where: { organizationId_locale: { organizationId: id, locale: t.locale } },
+              where: {
+                organizationId_locale: { organizationId: id, locale: t.locale },
+              },
               create: { organizationId: id, ...t },
               update: { name: t.name, description: t.description },
             });
@@ -258,8 +286,18 @@ export class OrganizationService {
         // Keep default-locale translation in sync if not explicitly provided.
         if (!translations?.some((t) => t.locale === nextDefaultLocale)) {
           await tx.organizationTranslation.upsert({
-            where: { organizationId_locale: { organizationId: id, locale: nextDefaultLocale } },
-            create: { organizationId: id, locale: nextDefaultLocale, name: nextName, description: nextDescription },
+            where: {
+              organizationId_locale: {
+                organizationId: id,
+                locale: nextDefaultLocale,
+              },
+            },
+            create: {
+              organizationId: id,
+              locale: nextDefaultLocale,
+              name: nextName,
+              description: nextDescription,
+            },
             update: { name: nextName, description: nextDescription },
           });
         }
@@ -293,7 +331,10 @@ export class OrganizationService {
     }
   }
 
-  async publish(id: string, actorAccountId: string): Promise<OrganizationWithTranslations> {
+  async publish(
+    id: string,
+    actorAccountId: string
+  ): Promise<OrganizationWithTranslations> {
     const organization = await this.requireById(id);
     try {
       assertCanPublish(organization.status);
@@ -323,7 +364,10 @@ export class OrganizationService {
     });
   }
 
-  async archive(id: string, actorAccountId: string): Promise<OrganizationWithTranslations> {
+  async archive(
+    id: string,
+    actorAccountId: string
+  ): Promise<OrganizationWithTranslations> {
     const organization = await this.requireById(id);
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({

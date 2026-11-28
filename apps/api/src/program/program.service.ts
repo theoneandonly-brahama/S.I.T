@@ -18,21 +18,25 @@ import {
   ProgramDomainError,
 } from './program.domain.js';
 
-export type ProgramWithTranslations = Program & { translations: ProgramTranslation[] };
+export type ProgramWithTranslations = Program & {
+  translations: ProgramTranslation[];
+};
 
-const PROGRAM_INCLUDE = { translations: { orderBy: { locale: 'asc' as const } } } as const;
+const PROGRAM_INCLUDE = {
+  translations: { orderBy: { locale: 'asc' as const } },
+} as const;
 
 @Injectable()
 export class ProgramService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    private readonly audit: AuditService
   ) {}
 
   async create(
     organizationId: string,
     createdByAccountId: string,
-    input: unknown,
+    input: unknown
   ): Promise<ProgramWithTranslations> {
     await this.requireOrganization(organizationId);
     const normalized = this.normalizeCreate(input);
@@ -53,12 +57,16 @@ export class ProgramService {
             teachingLanguage: normalized.teachingLanguage,
             defaultLocale: normalized.defaultLocale,
             tuitionFeeAmount:
-              normalized.tuitionFeeAmount === null ? null : new Prisma.Decimal(normalized.tuitionFeeAmount),
+              normalized.tuitionFeeAmount === null
+                ? null
+                : new Prisma.Decimal(normalized.tuitionFeeAmount),
             tuitionFeeCurrency: normalized.tuitionFeeCurrency,
             applicationDeadline: normalized.applicationDeadline,
             status: 'DRAFT',
             publishedAt: null,
-            translations: { create: normalized.translations.map((t) => ({ ...t })) },
+            translations: {
+              create: normalized.translations.map((t) => ({ ...t })),
+            },
           },
           include: PROGRAM_INCLUDE,
         });
@@ -78,13 +86,19 @@ export class ProgramService {
     }
   }
 
-  async findById(organizationId: string, id: string): Promise<ProgramWithTranslations | null> {
-    return this.prisma.program.findFirst({ where: { id, organizationId }, include: PROGRAM_INCLUDE });
+  async findById(
+    organizationId: string,
+    id: string
+  ): Promise<ProgramWithTranslations | null> {
+    return this.prisma.program.findFirst({
+      where: { id, organizationId },
+      include: PROGRAM_INCLUDE,
+    });
   }
 
   async listByOrganization(
     organizationId: string,
-    options: { limit: number; offset: number },
+    options: { limit: number; offset: number }
   ): Promise<{ data: ProgramWithTranslations[]; total: number }> {
     const where = { organizationId };
     const [data, total] = await this.prisma.$transaction([
@@ -100,7 +114,10 @@ export class ProgramService {
     return { data, total };
   }
 
-  async publicationReadiness(organizationId: string, id: string): Promise<ProgramPublishReadiness> {
+  async publicationReadiness(
+    organizationId: string,
+    id: string
+  ): Promise<ProgramPublishReadiness> {
     const program = await this.requireById(organizationId, id);
     return getProgramPublishReadiness(program);
   }
@@ -109,7 +126,7 @@ export class ProgramService {
     organizationId: string,
     id: string,
     actorAccountId: string,
-    input: unknown,
+    input: unknown
   ): Promise<ProgramWithTranslations> {
     const before = await this.requireById(organizationId, id);
     const normalized = this.normalizePatch(input, before);
@@ -128,21 +145,37 @@ export class ProgramService {
         const updated = await tx.program.update({
           where: { id },
           data: {
-            ...(normalized.title !== undefined ? { title: normalized.title } : {}),
+            ...(normalized.title !== undefined
+              ? { title: normalized.title }
+              : {}),
             ...(normalized.slug !== undefined ? { slug: normalized.slug } : {}),
-            ...(normalized.description !== undefined ? { description: normalized.description } : {}),
-            ...(normalized.field !== undefined ? { field: normalized.field } : {}),
-            ...(normalized.level !== undefined ? { level: normalized.level } : {}),
-            ...(normalized.degree !== undefined ? { degree: normalized.degree } : {}),
+            ...(normalized.description !== undefined
+              ? { description: normalized.description }
+              : {}),
+            ...(normalized.field !== undefined
+              ? { field: normalized.field }
+              : {}),
+            ...(normalized.level !== undefined
+              ? { level: normalized.level }
+              : {}),
+            ...(normalized.degree !== undefined
+              ? { degree: normalized.degree }
+              : {}),
             ...(normalized.eligibilityCriteria !== undefined
               ? { eligibilityCriteria: normalized.eligibilityCriteria }
               : {}),
-            ...(normalized.teachingLanguage !== undefined ? { teachingLanguage: normalized.teachingLanguage } : {}),
-            ...(normalized.defaultLocale !== undefined ? { defaultLocale: normalized.defaultLocale } : {}),
+            ...(normalized.teachingLanguage !== undefined
+              ? { teachingLanguage: normalized.teachingLanguage }
+              : {}),
+            ...(normalized.defaultLocale !== undefined
+              ? { defaultLocale: normalized.defaultLocale }
+              : {}),
             ...(normalized.tuitionFeeAmount !== undefined
               ? {
                   tuitionFeeAmount:
-                    normalized.tuitionFeeAmount === null ? null : new Prisma.Decimal(normalized.tuitionFeeAmount),
+                    normalized.tuitionFeeAmount === null
+                      ? null
+                      : new Prisma.Decimal(normalized.tuitionFeeAmount),
                 }
               : {}),
             ...(normalized.tuitionFeeCurrency !== undefined
@@ -170,7 +203,11 @@ export class ProgramService {
     }
   }
 
-  async publish(organizationId: string, id: string, actorAccountId: string): Promise<ProgramWithTranslations> {
+  async publish(
+    organizationId: string,
+    id: string,
+    actorAccountId: string
+  ): Promise<ProgramWithTranslations> {
     const before = await this.requireById(organizationId, id);
     try {
       assertProgramPublishReady(before);
@@ -196,7 +233,11 @@ export class ProgramService {
     });
   }
 
-  async archive(organizationId: string, id: string, actorAccountId: string): Promise<ProgramWithTranslations> {
+  async archive(
+    organizationId: string,
+    id: string,
+    actorAccountId: string
+  ): Promise<ProgramWithTranslations> {
     const before = await this.requireById(organizationId, id);
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.program.update({
@@ -219,8 +260,17 @@ export class ProgramService {
 
   async listPublishedByOrganizationSlug(
     organizationSlug: string,
-    options: { limit: number; offset: number; field?: string; level?: string; degree?: string },
-  ): Promise<{ data: Array<ProgramWithTranslations & { organization: { slug: string } }>; total: number }> {
+    options: {
+      limit: number;
+      offset: number;
+      field?: string;
+      level?: string;
+      degree?: string;
+    }
+  ): Promise<{
+    data: Array<ProgramWithTranslations & { organization: { slug: string } }>;
+    total: number;
+  }> {
     const org = await this.prisma.organization.findFirst({
       where: { slug: normalizeSlug(organizationSlug), status: 'PUBLISHED' },
       select: { id: true, slug: true },
@@ -241,7 +291,10 @@ export class ProgramService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.program.findMany({
         where,
-        include: { ...PROGRAM_INCLUDE, organization: { select: { slug: true } } },
+        include: {
+          ...PROGRAM_INCLUDE,
+          organization: { select: { slug: true } },
+        },
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
         take: options.limit,
         skip: options.offset,
@@ -253,19 +306,28 @@ export class ProgramService {
 
   async findPublishedByOrganizationAndProgramSlug(
     organizationSlug: string,
-    programSlug: string,
-  ): Promise<(ProgramWithTranslations & { organization: { slug: string } }) | null> {
+    programSlug: string
+  ): Promise<
+    (ProgramWithTranslations & { organization: { slug: string } }) | null
+  > {
     return this.prisma.program.findFirst({
       where: {
         slug: normalizeSlug(programSlug),
         status: 'PUBLISHED',
-        organization: { slug: normalizeSlug(organizationSlug), status: 'PUBLISHED' },
+        organization: {
+          slug: normalizeSlug(organizationSlug),
+          status: 'PUBLISHED',
+        },
       },
       include: { ...PROGRAM_INCLUDE, organization: { select: { slug: true } } },
     });
   }
 
-  async findPublishedById(id: string): Promise<(ProgramWithTranslations & { organization: { slug: string } }) | null> {
+  async findPublishedById(
+    id: string
+  ): Promise<
+    (ProgramWithTranslations & { organization: { slug: string } }) | null
+  > {
     return this.prisma.program.findFirst({
       where: { id, status: 'PUBLISHED', organization: { status: 'PUBLISHED' } },
       include: { ...PROGRAM_INCLUDE, organization: { select: { slug: true } } },
@@ -273,12 +335,27 @@ export class ProgramService {
   }
 
   async searchPublished(input: {
-    q?: string; field?: string; level?: string; degree?: string; city?: string; language?: string;
-    minPrice?: string; maxPrice?: string; deadlineBefore?: string; deadlineAfter?: string;
-    limit: number; cursor?: string;
-  }): Promise<{ data: (ProgramWithTranslations & { organization: { slug: string } })[]; nextCursor: string | null }> {
+    q?: string;
+    field?: string;
+    level?: string;
+    degree?: string;
+    city?: string;
+    language?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    deadlineBefore?: string;
+    deadlineAfter?: string;
+    limit: number;
+    cursor?: string;
+  }): Promise<{
+    data: (ProgramWithTranslations & { organization: { slug: string } })[];
+    nextCursor: string | null;
+  }> {
     const limit = Math.min(Math.max(input.limit, 1), 50);
-    const where: Prisma.ProgramWhereInput = { status: 'PUBLISHED', organization: { status: 'PUBLISHED' } };
+    const where: Prisma.ProgramWhereInput = {
+      status: 'PUBLISHED',
+      organization: { status: 'PUBLISHED' },
+    };
     const and: Prisma.ProgramWhereInput[] = [];
     if (input.q?.trim()) {
       const q = input.q.trim();
@@ -290,28 +367,68 @@ export class ProgramService {
           { level: { contains: q, mode: 'insensitive' } },
           { degree: { contains: q, mode: 'insensitive' } },
           { organization: { name: { contains: q, mode: 'insensitive' } } },
-          { translations: { some: { OR: [
-            { title: { contains: q, mode: 'insensitive' } },
-            { description: { contains: q, mode: 'insensitive' } },
-            { field: { contains: q, mode: 'insensitive' } },
-            { level: { contains: q, mode: 'insensitive' } },
-            { degree: { contains: q, mode: 'insensitive' } },
-          ] } } },
+          {
+            translations: {
+              some: {
+                OR: [
+                  { title: { contains: q, mode: 'insensitive' } },
+                  { description: { contains: q, mode: 'insensitive' } },
+                  { field: { contains: q, mode: 'insensitive' } },
+                  { level: { contains: q, mode: 'insensitive' } },
+                  { degree: { contains: q, mode: 'insensitive' } },
+                ],
+              },
+            },
+          },
         ],
       });
     }
-    if (input.field?.trim()) and.push({ field: { equals: input.field.trim(), mode: 'insensitive' } });
-    if (input.level?.trim()) and.push({ level: { equals: input.level.trim(), mode: 'insensitive' } });
-    if (input.degree?.trim()) and.push({ degree: { equals: input.degree.trim(), mode: 'insensitive' } });
-    if (input.city?.trim()) and.push({ organization: { status: 'PUBLISHED', location: { contains: input.city.trim(), mode: 'insensitive' } } });
-    if (input.language?.trim()) and.push({ teachingLanguage: { equals: input.language.trim(), mode: 'insensitive' } });
-    if (input.minPrice?.trim()) and.push({ tuitionFeeAmount: { gte: new Prisma.Decimal(input.minPrice.trim()) } });
-    if (input.maxPrice?.trim()) and.push({ tuitionFeeAmount: { lte: new Prisma.Decimal(input.maxPrice.trim()) } });
-    if (input.deadlineBefore?.trim()) and.push({ applicationDeadline: { lte: new Date(input.deadlineBefore.trim()) } });
-    if (input.deadlineAfter?.trim()) and.push({ applicationDeadline: { gte: new Date(input.deadlineAfter.trim()) } });
+    if (input.field?.trim())
+      and.push({ field: { equals: input.field.trim(), mode: 'insensitive' } });
+    if (input.level?.trim())
+      and.push({ level: { equals: input.level.trim(), mode: 'insensitive' } });
+    if (input.degree?.trim())
+      and.push({
+        degree: { equals: input.degree.trim(), mode: 'insensitive' },
+      });
+    if (input.city?.trim())
+      and.push({
+        organization: {
+          status: 'PUBLISHED',
+          location: { contains: input.city.trim(), mode: 'insensitive' },
+        },
+      });
+    if (input.language?.trim())
+      and.push({
+        teachingLanguage: {
+          equals: input.language.trim(),
+          mode: 'insensitive',
+        },
+      });
+    if (input.minPrice?.trim())
+      and.push({
+        tuitionFeeAmount: { gte: new Prisma.Decimal(input.minPrice.trim()) },
+      });
+    if (input.maxPrice?.trim())
+      and.push({
+        tuitionFeeAmount: { lte: new Prisma.Decimal(input.maxPrice.trim()) },
+      });
+    if (input.deadlineBefore?.trim())
+      and.push({
+        applicationDeadline: { lte: new Date(input.deadlineBefore.trim()) },
+      });
+    if (input.deadlineAfter?.trim())
+      and.push({
+        applicationDeadline: { gte: new Date(input.deadlineAfter.trim()) },
+      });
     if (input.cursor) {
       const decoded = this.decodeProgramCursor(input.cursor);
-      and.push({ OR: [{ publishedAt: { lt: decoded.publishedAt } }, { publishedAt: decoded.publishedAt, id: { lt: decoded.id } }] });
+      and.push({
+        OR: [
+          { publishedAt: { lt: decoded.publishedAt } },
+          { publishedAt: decoded.publishedAt, id: { lt: decoded.id } },
+        ],
+      });
     }
     if (and.length) where.AND = and;
 
@@ -324,16 +441,29 @@ export class ProgramService {
     const hasMore = rows.length > limit;
     const data = hasMore ? rows.slice(0, limit) : rows;
     const last = data[data.length - 1];
-    const nextCursor = hasMore && last?.publishedAt ? this.encodeProgramCursor({ publishedAt: last.publishedAt, id: last.id }) : null;
+    const nextCursor =
+      hasMore && last?.publishedAt
+        ? this.encodeProgramCursor({
+            publishedAt: last.publishedAt,
+            id: last.id,
+          })
+        : null;
     return { data, nextCursor };
   }
 
   private encodeProgramCursor(c: { publishedAt: Date; id: string }): string {
-    return Buffer.from(JSON.stringify({ p: c.publishedAt.toISOString(), i: c.id })).toString('base64url');
+    return Buffer.from(
+      JSON.stringify({ p: c.publishedAt.toISOString(), i: c.id })
+    ).toString('base64url');
   }
-  private decodeProgramCursor(cursor: string): { publishedAt: Date; id: string } {
+  private decodeProgramCursor(cursor: string): {
+    publishedAt: Date;
+    id: string;
+  } {
     try {
-      const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { p?: string; i?: string };
+      const parsed = JSON.parse(
+        Buffer.from(cursor, 'base64url').toString('utf8')
+      ) as { p?: string; i?: string };
       if (!parsed.p || !parsed.i) throw new Error('bad cursor');
       const publishedAt = new Date(parsed.p);
       if (Number.isNaN(publishedAt.getTime())) throw new Error('bad cursor');
@@ -343,7 +473,10 @@ export class ProgramService {
     }
   }
 
-  private async requireById(organizationId: string, id: string): Promise<ProgramWithTranslations> {
+  private async requireById(
+    organizationId: string,
+    id: string
+  ): Promise<ProgramWithTranslations> {
     const program = await this.findById(organizationId, id);
     if (!program) throw new NotFoundException('Program not found.');
     return program;
@@ -374,13 +507,19 @@ export class ProgramService {
   }
 
   private mapDomainError(error: unknown): never {
-    if (error instanceof ProgramDomainError) throw new BadRequestException(error.message);
+    if (error instanceof ProgramDomainError)
+      throw new BadRequestException(error.message);
     throw error;
   }
 
   private rethrowUnique(error: unknown): never {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new ConflictException('Program slug is already in use for this organization.');
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException(
+        'Program slug is already in use for this organization.'
+      );
     }
     throw error;
   }

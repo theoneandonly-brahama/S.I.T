@@ -431,7 +431,10 @@ describe('Organization API (integration, real PostgreSQL)', () => {
 
   it('restricts organizationType changes to platform administrators', async () => {
     const admin = await registerAndLogin('org-type-admin');
-    await prisma.account.update({ where: { id: admin.accountId }, data: { role: 'SUPER_ADMINISTRATOR' } });
+    await prisma.account.update({
+      where: { id: admin.accountId },
+      data: { role: 'SUPER_ADMINISTRATOR' },
+    });
     const owner = await registerAndLogin('org-type-owner');
     const org = await request(server)
       .post('/organizations')
@@ -439,7 +442,13 @@ describe('Organization API (integration, real PostgreSQL)', () => {
       .send({ name: `Type Org ${unique}` })
       .expect(201);
     await prisma.organizationMembership.create({
-      data: { organizationId: org.body.id, accountId: owner.accountId, role: 'ORGANIZATION_ADMIN', status: 'ACTIVE', createdByAccountId: admin.accountId },
+      data: {
+        organizationId: org.body.id,
+        accountId: owner.accountId,
+        role: 'ORGANIZATION_ADMIN',
+        status: 'ACTIVE',
+        createdByAccountId: admin.accountId,
+      },
     });
 
     await request(server)

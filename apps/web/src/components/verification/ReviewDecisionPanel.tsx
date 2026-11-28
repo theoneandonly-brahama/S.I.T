@@ -227,7 +227,9 @@ export default function ReviewDecisionPanel({
                   onChange={() => setDecision(value)}
                   className="h-4 w-4 accent-brand-500"
                 />
-                {value === 'approved' ? t('verification.approve') : t('verification.reject')}
+                {value === 'approved'
+                  ? t('verification.approve')
+                  : t('verification.reject')}
               </label>
             ))}
           </div>
@@ -236,17 +238,17 @@ export default function ReviewDecisionPanel({
         {decision === 'rejected' ? (
           <div className="mt-5 space-y-4">
             <Select
-              label={t("verification.rejectionCategory")}
+              label={t('verification.rejectionCategory')}
               name="rejection-category"
               value={category}
               onChange={(event) =>
                 setCategory(event.target.value as VerificationRejectionCategory)
               }
-              placeholder={t("verification.chooseCategoryPlaceholder")}
+              placeholder={t('verification.chooseCategoryPlaceholder')}
               options={CATEGORY_OPTIONS}
             />
             <Textarea
-              label={t("verification.rejectionDetail")}
+              label={t('verification.rejectionDetail')}
               name="rejection-detail"
               value={detail}
               onChange={(event) => setDetail(event.target.value)}

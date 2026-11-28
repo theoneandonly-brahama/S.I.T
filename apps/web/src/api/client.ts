@@ -377,7 +377,10 @@ export interface PublicProgramListParams {
   degree?: string;
 }
 
-function withQuery(path: string, params: Record<string, string | number | undefined>): string {
+function withQuery(
+  path: string,
+  params: Record<string, string | number | undefined>
+): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === '') continue;
@@ -387,29 +390,42 @@ function withQuery(path: string, params: Record<string, string | number | undefi
   return query ? `${path}?${query}` : path;
 }
 
-export const listPublicOrganizations = (params: PublicOrganizationListParams = {}) =>
+export const listPublicOrganizations = (
+  params: PublicOrganizationListParams = {}
+) =>
   request<PublicOrganizationListResponse>(
-    withQuery('/public/organizations', { limit: params.limit, offset: params.offset })
+    withQuery('/public/organizations', {
+      limit: params.limit,
+      offset: params.offset,
+    })
   );
 
 export const getPublicOrganization = (slug: string) =>
-  request<PublicOrganizationResponse>(`/public/organizations/${encodeURIComponent(slug)}`);
+  request<PublicOrganizationResponse>(
+    `/public/organizations/${encodeURIComponent(slug)}`
+  );
 
 export const listPublicPrograms = (
   organizationSlug: string,
   params: PublicProgramListParams = {}
 ) =>
   request<PublicProgramListResponse>(
-    withQuery(`/public/organizations/${encodeURIComponent(organizationSlug)}/programs`, {
-      limit: params.limit,
-      offset: params.offset,
-      field: params.field,
-      level: params.level,
-      degree: params.degree,
-    })
+    withQuery(
+      `/public/organizations/${encodeURIComponent(organizationSlug)}/programs`,
+      {
+        limit: params.limit,
+        offset: params.offset,
+        field: params.field,
+        level: params.level,
+        degree: params.degree,
+      }
+    )
   );
 
-export const getPublicProgram = (organizationSlug: string, programSlug: string) =>
+export const getPublicProgram = (
+  organizationSlug: string,
+  programSlug: string
+) =>
   request<PublicProgramResponse>(
     `/public/organizations/${encodeURIComponent(organizationSlug)}/programs/${encodeURIComponent(programSlug)}`
   );
@@ -455,14 +471,22 @@ export const listOrganizations = (
   );
 
 export const getOrganizationById = (token: string, id: string) =>
-  request<OrganizationResponse>(`/organizations/${encodeURIComponent(id)}`, { token });
-
-export const getOrganizationBySlug = (token: string, slug: string) =>
-  request<OrganizationResponse>(`/organizations/by-slug/${encodeURIComponent(slug)}`, {
+  request<OrganizationResponse>(`/organizations/${encodeURIComponent(id)}`, {
     token,
   });
 
-export const createOrganization = (token: string, dto: CreateOrganizationRequest) =>
+export const getOrganizationBySlug = (token: string, slug: string) =>
+  request<OrganizationResponse>(
+    `/organizations/by-slug/${encodeURIComponent(slug)}`,
+    {
+      token,
+    }
+  );
+
+export const createOrganization = (
+  token: string,
+  dto: CreateOrganizationRequest
+) =>
   request<OrganizationResponse>('/organizations', {
     method: 'POST',
     body: dto,
@@ -481,16 +505,22 @@ export const updateOrganization = (
   });
 
 export const publishOrganization = (token: string, id: string) =>
-  request<OrganizationResponse>(`/organizations/${encodeURIComponent(id)}/publish`, {
-    method: 'POST',
-    token,
-  });
+  request<OrganizationResponse>(
+    `/organizations/${encodeURIComponent(id)}/publish`,
+    {
+      method: 'POST',
+      token,
+    }
+  );
 
 export const archiveOrganization = (token: string, id: string) =>
-  request<OrganizationResponse>(`/organizations/${encodeURIComponent(id)}/archive`, {
-    method: 'POST',
-    token,
-  });
+  request<OrganizationResponse>(
+    `/organizations/${encodeURIComponent(id)}/archive`,
+    {
+      method: 'POST',
+      token,
+    }
+  );
 
 // ---------------------------------------------------------------------------
 // Privileged organization memberships/invitations (Sprint 4 Step 14).
@@ -513,13 +543,19 @@ export interface EligibleOrganizationMemberAccount {
   lastName: string | null;
 }
 
-export const listOrganizationMemberships = (token: string, organizationId: string) =>
+export const listOrganizationMemberships = (
+  token: string,
+  organizationId: string
+) =>
   request<OrganizationMembershipResponse[]>(
     `/organizations/${encodeURIComponent(organizationId)}/memberships`,
     { token }
   );
 
-export const listEligibleOrganizationMemberAccounts = (token: string, organizationId: string) =>
+export const listEligibleOrganizationMemberAccounts = (
+  token: string,
+  organizationId: string
+) =>
   request<EligibleOrganizationMemberAccount[]>(
     `/organizations/${encodeURIComponent(organizationId)}/memberships/eligible-accounts`,
     { token }
@@ -546,7 +582,10 @@ export const updateOrganizationMembership = (
     { method: 'PATCH', body: dto, token }
   );
 
-export const listOrganizationInvitations = (token: string, organizationId: string) =>
+export const listOrganizationInvitations = (
+  token: string,
+  organizationId: string
+) =>
   request<OrganizationInvitationResponse[]>(
     `/organizations/${encodeURIComponent(organizationId)}/invitations`,
     { token }
@@ -698,99 +737,287 @@ export const archiveOrganizationProgram = (
     { method: 'POST', token }
   );
 
-
 // ---------------------------------------------------------------------------
 // Sprint 5 — public catalog, search, favorites, recommendations, management
 // ---------------------------------------------------------------------------
 
-export interface ListParams { limit?: number; offset?: number; }
+export interface ListParams {
+  limit?: number;
+  offset?: number;
+}
 
 export const listPublicAlternanceOffers = (params: ListParams = {}) =>
-  request<PublicAlternanceOfferListResponse>(withQuery('/public/offers', { limit: params.limit, offset: params.offset }));
+  request<PublicAlternanceOfferListResponse>(
+    withQuery('/public/offers', { limit: params.limit, offset: params.offset })
+  );
 
-export const getPublicAlternanceOffer = (organizationSlug: string, offerSlug: string) =>
-  request<PublicAlternanceOfferResponse>(`/public/organizations/${encodeURIComponent(organizationSlug)}/offers/${encodeURIComponent(offerSlug)}`);
+export const getPublicAlternanceOffer = (
+  organizationSlug: string,
+  offerSlug: string
+) =>
+  request<PublicAlternanceOfferResponse>(
+    `/public/organizations/${encodeURIComponent(organizationSlug)}/offers/${encodeURIComponent(offerSlug)}`
+  );
 
 export const listPublicScholarships = (params: ListParams = {}) =>
-  request<PublicScholarshipListResponse>(withQuery('/public/scholarships', { limit: params.limit, offset: params.offset }));
+  request<PublicScholarshipListResponse>(
+    withQuery('/public/scholarships', {
+      limit: params.limit,
+      offset: params.offset,
+    })
+  );
 
 export const getPublicScholarship = (slug: string) =>
-  request<PublicScholarshipResponse>(`/public/scholarships/${encodeURIComponent(slug)}`);
+  request<PublicScholarshipResponse>(
+    `/public/scholarships/${encodeURIComponent(slug)}`
+  );
 
 export interface ProgramSearchParams {
-  q?: string; field?: string; level?: string; degree?: string; language?: string; city?: string;
-  minFee?: number; maxFee?: number; deadlineBefore?: string; deadlineAfter?: string; limit?: number; cursor?: string;
+  q?: string;
+  field?: string;
+  level?: string;
+  degree?: string;
+  language?: string;
+  city?: string;
+  minFee?: number;
+  maxFee?: number;
+  deadlineBefore?: string;
+  deadlineAfter?: string;
+  limit?: number;
+  cursor?: string;
 }
 export const searchPublicPrograms = (params: ProgramSearchParams = {}) =>
-  request<ProgramSearchResponse>(withQuery('/public/programs/search', {
-    q: params.q, field: params.field, level: params.level, degree: params.degree, language: params.language, city: params.city,
-    minFee: params.minFee, maxFee: params.maxFee, deadlineBefore: params.deadlineBefore, deadlineAfter: params.deadlineAfter,
-    limit: params.limit, cursor: params.cursor,
-  }));
+  request<ProgramSearchResponse>(
+    withQuery('/public/programs/search', {
+      q: params.q,
+      field: params.field,
+      level: params.level,
+      degree: params.degree,
+      language: params.language,
+      city: params.city,
+      minFee: params.minFee,
+      maxFee: params.maxFee,
+      deadlineBefore: params.deadlineBefore,
+      deadlineAfter: params.deadlineAfter,
+      limit: params.limit,
+      cursor: params.cursor,
+    })
+  );
 
 // Favorites
-export type FavoriteTargetType = 'PROGRAM' | 'ORGANIZATION' | 'ALTERNANCE_OFFER' | 'SCHOLARSHIP';
-export const addFavorite = (token: string, body: { targetType: FavoriteTargetType; targetId: string }) =>
-  request<FavoriteResponse>('/favorites', { method: 'POST', token, body });
+export type FavoriteTargetType =
+  'PROGRAM' | 'ORGANIZATION' | 'ALTERNANCE_OFFER' | 'SCHOLARSHIP';
+export const addFavorite = (
+  token: string,
+  body: { targetType: FavoriteTargetType; targetId: string }
+) => request<FavoriteResponse>('/favorites', { method: 'POST', token, body });
 export const listFavorites = (token: string, params: ListParams = {}) =>
-  request<FavoriteListResponse>(withQuery('/favorites', { limit: params.limit, offset: params.offset }), { token });
+  request<FavoriteListResponse>(
+    withQuery('/favorites', { limit: params.limit, offset: params.offset }),
+    { token }
+  );
 export const getFavoritesDelta = (token: string, since?: string) =>
-  request<FavoriteDeltaResponse>(withQuery('/favorites/delta', { since }), { token });
+  request<FavoriteDeltaResponse>(withQuery('/favorites/delta', { since }), {
+    token,
+  });
 export const resolveFavorites = (token: string, ids: string[]) =>
-  request<ResolveFavoritesResponse>('/favorites/resolve', { method: 'POST', token, body: { ids } });
+  request<ResolveFavoritesResponse>('/favorites/resolve', {
+    method: 'POST',
+    token,
+    body: { ids },
+  });
 export const removeFavorite = (token: string, id: string) =>
-  request<FavoriteResponse>(`/favorites/${encodeURIComponent(id)}`, { method: 'DELETE', token });
+  request<FavoriteResponse>(`/favorites/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
 
 // Recommendations
 export const getProgramRecommendations = (token: string, limit?: number) =>
-  request<RecommendationListResponse>(withQuery('/recommendations/programs', { limit }), { token });
+  request<RecommendationListResponse>(
+    withQuery('/recommendations/programs', { limit }),
+    { token }
+  );
 
 // Alternance offers — org scoped management
-export interface AlternanceOfferTranslationInput { locale: 'fr'|'en'|'ar'; title: string; description: string; location?: string | null; }
-export interface CreateAlternanceOfferRequest {
-  title: string; slug: string; description: string; contractType: 'INTERNSHIP'|'APPRENTICESHIP'|'WORK_STUDY';
-  startDate: string; endDate?: string | null; location?: string | null; skills?: string[];
-  defaultLocale?: 'fr'|'en'|'ar'; translations?: AlternanceOfferTranslationInput[];
+export interface AlternanceOfferTranslationInput {
+  locale: 'fr' | 'en' | 'ar';
+  title: string;
+  description: string;
+  location?: string | null;
 }
-export type UpdateAlternanceOfferRequest = Partial<CreateAlternanceOfferRequest>;
-export const listOrganizationAlternanceOffers = (token: string, organizationId: string, params: ListParams = {}) =>
-  request<AlternanceOfferListResponse>(withQuery(`/organizations/${encodeURIComponent(organizationId)}/alternance-offers`, { limit: params.limit, offset: params.offset }), { token });
-export const createOrganizationAlternanceOffer = (token: string, organizationId: string, dto: CreateAlternanceOfferRequest) =>
-  request<AlternanceOfferResponse>(`/organizations/${encodeURIComponent(organizationId)}/alternance-offers`, { method: 'POST', token, body: dto });
-export const updateOrganizationAlternanceOffer = (token: string, organizationId: string, id: string, dto: UpdateAlternanceOfferRequest) =>
-  request<AlternanceOfferResponse>(`/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: dto });
-export const publishOrganizationAlternanceOffer = (token: string, organizationId: string, id: string) =>
-  request<AlternanceOfferResponse>(`/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}/publish`, { method: 'POST', token });
-export const archiveOrganizationAlternanceOffer = (token: string, organizationId: string, id: string) =>
-  request<AlternanceOfferResponse>(`/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}/archive`, { method: 'POST', token });
+export interface CreateAlternanceOfferRequest {
+  title: string;
+  slug: string;
+  description: string;
+  contractType: 'INTERNSHIP' | 'APPRENTICESHIP' | 'WORK_STUDY';
+  startDate: string;
+  endDate?: string | null;
+  location?: string | null;
+  skills?: string[];
+  defaultLocale?: 'fr' | 'en' | 'ar';
+  translations?: AlternanceOfferTranslationInput[];
+}
+export type UpdateAlternanceOfferRequest =
+  Partial<CreateAlternanceOfferRequest>;
+export const listOrganizationAlternanceOffers = (
+  token: string,
+  organizationId: string,
+  params: ListParams = {}
+) =>
+  request<AlternanceOfferListResponse>(
+    withQuery(
+      `/organizations/${encodeURIComponent(organizationId)}/alternance-offers`,
+      { limit: params.limit, offset: params.offset }
+    ),
+    { token }
+  );
+export const createOrganizationAlternanceOffer = (
+  token: string,
+  organizationId: string,
+  dto: CreateAlternanceOfferRequest
+) =>
+  request<AlternanceOfferResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/alternance-offers`,
+    { method: 'POST', token, body: dto }
+  );
+export const updateOrganizationAlternanceOffer = (
+  token: string,
+  organizationId: string,
+  id: string,
+  dto: UpdateAlternanceOfferRequest
+) =>
+  request<AlternanceOfferResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}`,
+    { method: 'PATCH', token, body: dto }
+  );
+export const publishOrganizationAlternanceOffer = (
+  token: string,
+  organizationId: string,
+  id: string
+) =>
+  request<AlternanceOfferResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}/publish`,
+    { method: 'POST', token }
+  );
+export const archiveOrganizationAlternanceOffer = (
+  token: string,
+  organizationId: string,
+  id: string
+) =>
+  request<AlternanceOfferResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/alternance-offers/${encodeURIComponent(id)}/archive`,
+    { method: 'POST', token }
+  );
 
 // Scholarships — platform management
-export interface ScholarshipTranslationInput { locale: 'fr'|'en'|'ar'; title: string; description: string; eligibilityCriteria: string; amount?: string | null; coverage?: string | null; }
+export interface ScholarshipTranslationInput {
+  locale: 'fr' | 'en' | 'ar';
+  title: string;
+  description: string;
+  eligibilityCriteria: string;
+  amount?: string | null;
+  coverage?: string | null;
+}
 export interface CreateScholarshipRequest {
-  title: string; slug: string; description: string; eligibilityCriteria: string; amount?: string | null; coverage?: string | null;
-  currency?: string | null; openingDate?: string | null; closingDate?: string | null; isExternal: boolean; externalUrl?: string | null;
-  organizationId?: string | null; defaultLocale?: 'fr'|'en'|'ar'; translations?: ScholarshipTranslationInput[];
+  title: string;
+  slug: string;
+  description: string;
+  eligibilityCriteria: string;
+  amount?: string | null;
+  coverage?: string | null;
+  currency?: string | null;
+  openingDate?: string | null;
+  closingDate?: string | null;
+  isExternal: boolean;
+  externalUrl?: string | null;
+  organizationId?: string | null;
+  defaultLocale?: 'fr' | 'en' | 'ar';
+  translations?: ScholarshipTranslationInput[];
 }
 export type UpdateScholarshipRequest = Partial<CreateScholarshipRequest>;
 export const listScholarships = (token: string, params: ListParams = {}) =>
-  request<ScholarshipListResponse>(withQuery('/scholarships', { limit: params.limit, offset: params.offset }), { token });
-export const createScholarship = (token: string, dto: CreateScholarshipRequest) =>
-  request<ScholarshipResponse>('/scholarships', { method: 'POST', token, body: dto });
-export const updateScholarship = (token: string, id: string, dto: UpdateScholarshipRequest) =>
-  request<ScholarshipResponse>(`/scholarships/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: dto });
+  request<ScholarshipListResponse>(
+    withQuery('/scholarships', { limit: params.limit, offset: params.offset }),
+    { token }
+  );
+export const createScholarship = (
+  token: string,
+  dto: CreateScholarshipRequest
+) =>
+  request<ScholarshipResponse>('/scholarships', {
+    method: 'POST',
+    token,
+    body: dto,
+  });
+export const updateScholarship = (
+  token: string,
+  id: string,
+  dto: UpdateScholarshipRequest
+) =>
+  request<ScholarshipResponse>(`/scholarships/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    token,
+    body: dto,
+  });
 export const publishScholarship = (token: string, id: string) =>
-  request<ScholarshipResponse>(`/scholarships/${encodeURIComponent(id)}/publish`, { method: 'POST', token });
+  request<ScholarshipResponse>(
+    `/scholarships/${encodeURIComponent(id)}/publish`,
+    { method: 'POST', token }
+  );
 export const archiveScholarship = (token: string, id: string) =>
-  request<ScholarshipResponse>(`/scholarships/${encodeURIComponent(id)}/archive`, { method: 'POST', token });
+  request<ScholarshipResponse>(
+    `/scholarships/${encodeURIComponent(id)}/archive`,
+    { method: 'POST', token }
+  );
 
 // Scholarships — org scoped management
-export const listOrganizationScholarships = (token: string, organizationId: string, params: ListParams = {}) =>
-  request<ScholarshipListResponse>(withQuery(`/organizations/${encodeURIComponent(organizationId)}/scholarships`, { limit: params.limit, offset: params.offset }), { token });
-export const createOrganizationScholarship = (token: string, organizationId: string, dto: CreateScholarshipRequest) =>
-  request<ScholarshipResponse>(`/organizations/${encodeURIComponent(organizationId)}/scholarships`, { method: 'POST', token, body: dto });
-export const updateOrganizationScholarship = (token: string, organizationId: string, id: string, dto: UpdateScholarshipRequest) =>
-  request<ScholarshipResponse>(`/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: dto });
-export const publishOrganizationScholarship = (token: string, organizationId: string, id: string) =>
-  request<ScholarshipResponse>(`/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}/publish`, { method: 'POST', token });
-export const archiveOrganizationScholarship = (token: string, organizationId: string, id: string) =>
-  request<ScholarshipResponse>(`/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}/archive`, { method: 'POST', token });
+export const listOrganizationScholarships = (
+  token: string,
+  organizationId: string,
+  params: ListParams = {}
+) =>
+  request<ScholarshipListResponse>(
+    withQuery(
+      `/organizations/${encodeURIComponent(organizationId)}/scholarships`,
+      { limit: params.limit, offset: params.offset }
+    ),
+    { token }
+  );
+export const createOrganizationScholarship = (
+  token: string,
+  organizationId: string,
+  dto: CreateScholarshipRequest
+) =>
+  request<ScholarshipResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/scholarships`,
+    { method: 'POST', token, body: dto }
+  );
+export const updateOrganizationScholarship = (
+  token: string,
+  organizationId: string,
+  id: string,
+  dto: UpdateScholarshipRequest
+) =>
+  request<ScholarshipResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}`,
+    { method: 'PATCH', token, body: dto }
+  );
+export const publishOrganizationScholarship = (
+  token: string,
+  organizationId: string,
+  id: string
+) =>
+  request<ScholarshipResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}/publish`,
+    { method: 'POST', token }
+  );
+export const archiveOrganizationScholarship = (
+  token: string,
+  organizationId: string,
+  id: string
+) =>
+  request<ScholarshipResponse>(
+    `/organizations/${encodeURIComponent(organizationId)}/scholarships/${encodeURIComponent(id)}/archive`,
+    { method: 'POST', token }
+  );

@@ -184,7 +184,13 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const sessionRole = loadSession()?.account.role;
-  const NON_STUDENT_PROFILE_ROLES = new Set(['UNIVERSITY_EMPLOYEE','SUB_ADMINISTRATOR','PLATFORM_STAFF','SUPER_ADMINISTRATOR','ADVISER']);
+  const NON_STUDENT_PROFILE_ROLES = new Set([
+    'UNIVERSITY_EMPLOYEE',
+    'SUB_ADMINISTRATOR',
+    'PLATFORM_STAFF',
+    'SUPER_ADMINISTRATOR',
+    'ADVISER',
+  ]);
   const isStudent = !sessionRole || !NON_STUDENT_PROFILE_ROLES.has(sessionRole);
 
   const applyProfile = useCallback((saved: ProfileResponse) => {
@@ -262,7 +268,9 @@ export default function ProfilePage() {
         } else {
           setTone('error');
           setMessages(
-            error instanceof ApiError ? error.messages : [t('auth.networkError')]
+            error instanceof ApiError
+              ? error.messages
+              : [t('auth.networkError')]
           );
         }
       })
@@ -295,12 +303,16 @@ export default function ProfilePage() {
 
     const { accessToken } = session.tokens;
     const trimmedBudget = maxBudgetInput.trim();
-    const parsedBudget = trimmedBudget === '' ? undefined : Number(trimmedBudget);
+    const parsedBudget =
+      trimmedBudget === '' ? undefined : Number(trimmedBudget);
     const payload: CreateProfileRequest = {
       ...form,
       nationality: form.nationality?.trim() || undefined,
       studyLevel: form.studyLevel?.trim() || undefined,
-      maxBudgetTnd: parsedBudget !== undefined && Number.isFinite(parsedBudget) ? parsedBudget : undefined,
+      maxBudgetTnd:
+        parsedBudget !== undefined && Number.isFinite(parsedBudget)
+          ? parsedBudget
+          : undefined,
       interests: parseList(interestsInput),
       skills: parseList(skillsInput),
       links: [...new Set(links.map((link) => link.trim()).filter(Boolean))],
@@ -477,9 +489,7 @@ export default function ProfilePage() {
         { label: 'Links', value: links.filter((link) => link.trim()).length },
         { label: 'Documents', value: uploads.length },
       ]
-    : [
-        { label: 'Links', value: links.filter((link) => link.trim()).length },
-      ];
+    : [{ label: 'Links', value: links.filter((link) => link.trim()).length }];
 
   const selectedPhoto =
     uploads.find((upload) => upload.id === photoUploadId) ??
@@ -686,7 +696,9 @@ export default function ProfilePage() {
                     label="University"
                     name="university"
                     value={form.university ?? ''}
-                    onChange={(event) => update('university')(event.target.value)}
+                    onChange={(event) =>
+                      update('university')(event.target.value)
+                    }
                     hint="Your current or most recent institution."
                     maxLength={200}
                   />
@@ -694,7 +706,9 @@ export default function ProfilePage() {
                     label="Nationality"
                     name="nationality"
                     value={form.nationality ?? ''}
-                    onChange={(event) => update('nationality')(event.target.value)}
+                    onChange={(event) =>
+                      update('nationality')(event.target.value)
+                    }
                     hint="Used for program recommendation matching."
                     maxLength={100}
                   />
@@ -702,7 +716,9 @@ export default function ProfilePage() {
                     label="Study level"
                     name="studyLevel"
                     value={form.studyLevel ?? ''}
-                    onChange={(event) => update('studyLevel')(event.target.value)}
+                    onChange={(event) =>
+                      update('studyLevel')(event.target.value)
+                    }
                     hint="For example: Baccalauréat, Licence, Master, Doctorat."
                     maxLength={100}
                   />
@@ -720,7 +736,9 @@ export default function ProfilePage() {
               )}
             </FormSection>
 
-            <FormSection title={isStudent ? t('profile.skillsLinks') : t('profile.links')}>
+            <FormSection
+              title={isStudent ? t('profile.skillsLinks') : t('profile.links')}
+            >
               {isStudent && (
                 <>
                   <Field
@@ -791,103 +809,111 @@ export default function ProfilePage() {
               </fieldset>
             </FormSection>
 
-            {isStudent && <FormSection title={t('profile.curriculum')}>
-              <div className="space-y-3">
-                {curriculum.map((row, index) => (
-                  <div
-                    key={index}
-                    className="grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2 dark:border-white/10"
+            {isStudent && (
+              <FormSection title={t('profile.curriculum')}>
+                <div className="space-y-3">
+                  {curriculum.map((row, index) => (
+                    <div
+                      key={index}
+                      className="grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2 dark:border-white/10"
+                    >
+                      <Field
+                        label="Institution"
+                        name={`curriculum-${index}-institution`}
+                        value={row.institution}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'institution'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                        required
+                      />
+                      <Field
+                        label="Degree"
+                        name={`curriculum-${index}-degree`}
+                        value={row.degree}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'degree'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                        required
+                      />
+                      <Field
+                        label="Field (optional)"
+                        name={`curriculum-${index}-field`}
+                        value={row.field}
+                        onChange={(event) =>
+                          updateCurriculumRow(
+                            index,
+                            'field'
+                          )(event.target.value)
+                        }
+                        maxLength={200}
+                      />
+                      <div className="grid grid-cols-2 gap-4">
+                        <Field
+                          label="Start year"
+                          name={`curriculum-${index}-startYear`}
+                          type="number"
+                          min={1900}
+                          max={2100}
+                          value={row.startYear}
+                          onChange={(event) =>
+                            updateCurriculumRow(
+                              index,
+                              'startYear'
+                            )(event.target.value)
+                          }
+                        />
+                        <Field
+                          label="End year"
+                          name={`curriculum-${index}-endYear`}
+                          type="number"
+                          min={1900}
+                          max={2100}
+                          value={row.endYear}
+                          onChange={(event) =>
+                            updateCurriculumRow(
+                              index,
+                              'endYear'
+                            )(event.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setCurriculum((rows) =>
+                              rows.filter((_, i) => i !== index)
+                            )
+                          }
+                        >
+                          {t('profile.removeEntry')}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setCurriculum((rows) => [...rows, EMPTY_CURRICULUM_ROW])
+                    }
                   >
-                    <Field
-                      label="Institution"
-                      name={`curriculum-${index}-institution`}
-                      value={row.institution}
-                      onChange={(event) =>
-                        updateCurriculumRow(
-                          index,
-                          'institution'
-                        )(event.target.value)
-                      }
-                      maxLength={200}
-                      required
-                    />
-                    <Field
-                      label="Degree"
-                      name={`curriculum-${index}-degree`}
-                      value={row.degree}
-                      onChange={(event) =>
-                        updateCurriculumRow(index, 'degree')(event.target.value)
-                      }
-                      maxLength={200}
-                      required
-                    />
-                    <Field
-                      label="Field (optional)"
-                      name={`curriculum-${index}-field`}
-                      value={row.field}
-                      onChange={(event) =>
-                        updateCurriculumRow(index, 'field')(event.target.value)
-                      }
-                      maxLength={200}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field
-                        label="Start year"
-                        name={`curriculum-${index}-startYear`}
-                        type="number"
-                        min={1900}
-                        max={2100}
-                        value={row.startYear}
-                        onChange={(event) =>
-                          updateCurriculumRow(
-                            index,
-                            'startYear'
-                          )(event.target.value)
-                        }
-                      />
-                      <Field
-                        label="End year"
-                        name={`curriculum-${index}-endYear`}
-                        type="number"
-                        min={1900}
-                        max={2100}
-                        value={row.endYear}
-                        onChange={(event) =>
-                          updateCurriculumRow(
-                            index,
-                            'endYear'
-                          )(event.target.value)
-                        }
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          setCurriculum((rows) =>
-                            rows.filter((_, i) => i !== index)
-                          )
-                        }
-                      >
-                        {t('profile.removeEntry')}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setCurriculum((rows) => [...rows, EMPTY_CURRICULUM_ROW])
-                  }
-                >
-                  {t('profile.addCurriculum')}
-                </Button>
-              </div>
-            </FormSection>}
+                    {t('profile.addCurriculum')}
+                  </Button>
+                </div>
+              </FormSection>
+            )}
 
             <div className="flex justify-end pt-2">
               <Button type="submit" disabled={busy || invalidBanner}>

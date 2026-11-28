@@ -31,7 +31,11 @@ describe('organization domain', () => {
       organizationType: 'UNIVERSITY',
       defaultLocale: 'fr',
       translations: [
-        { locale: 'fr', name: 'University of Tunis', description: 'A public university.' },
+        {
+          locale: 'fr',
+          name: 'University of Tunis',
+          description: 'A public university.',
+        },
       ],
       status: 'DRAFT',
     });

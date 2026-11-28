@@ -17,7 +17,11 @@ export default function ReviewDecisionPage() {
   const [item, setItem] = useState<VerificationReviewQueueItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
-  const REVIEW_ROLES = new Set(['SUB_ADMINISTRATOR', 'SUPER_ADMINISTRATOR', 'PLATFORM_STAFF']);
+  const REVIEW_ROLES = new Set([
+    'SUB_ADMINISTRATOR',
+    'SUPER_ADMINISTRATOR',
+    'PLATFORM_STAFF',
+  ]);
   const allowed = REVIEW_ROLES.has(session?.account.role ?? '');
 
   useEffect(() => {
@@ -53,15 +57,13 @@ export default function ReviewDecisionPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-300">
           Verification
         </p>
-        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">{t('verification.decision')}</h1>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">
+          {t('verification.decision')}
+        </h1>
       </header>
 
       {!allowed ? (
-        <Alert
-          messages={[
-            t('verification.reviewerOnly'),
-          ]}
-        />
+        <Alert messages={[t('verification.reviewerOnly')]} />
       ) : (
         <>
           <Alert messages={errors} />

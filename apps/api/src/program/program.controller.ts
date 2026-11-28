@@ -35,14 +35,14 @@ interface RequestUser {
 export class ProgramController {
   constructor(
     private readonly programs: ProgramService,
-    private readonly orgAuth: OrganizationAuthorizationService,
+    private readonly orgAuth: OrganizationAuthorizationService
   ) {}
 
   @Post()
   async create(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Body() dto: CreateProgramDto,
+    @Body() dto: CreateProgramDto
   ): Promise<ProgramResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
     const program = await this.programs.create(organizationId, user.sub, dto);
@@ -53,12 +53,15 @@ export class ProgramController {
   async list(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Query() query: ListProgramsQueryDto,
+    @Query() query: ListProgramsQueryDto
   ): Promise<ProgramListResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
     const limit = query.limit ?? 20;
     const offset = query.offset ?? 0;
-    const { data, total } = await this.programs.listByOrganization(organizationId, { limit, offset });
+    const { data, total } = await this.programs.listByOrganization(
+      organizationId,
+      { limit, offset }
+    );
     return {
       data: data.map((p) => this.toResponse(p)),
       total,
@@ -71,7 +74,7 @@ export class ProgramController {
   async findById(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<ProgramResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
     const program = await this.programs.findById(organizationId, id);
@@ -83,7 +86,7 @@ export class ProgramController {
   async publicationReadiness(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<ProgramPublicationReadinessResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
     return this.programs.publicationReadiness(organizationId, id);
@@ -94,33 +97,41 @@ export class ProgramController {
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: UpdateProgramDto,
+    @Body() dto: UpdateProgramDto
   ): Promise<ProgramResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
-    return this.toResponse(await this.programs.update(organizationId, id, user.sub, dto));
+    return this.toResponse(
+      await this.programs.update(organizationId, id, user.sub, dto)
+    );
   }
 
   @Post(':id/publish')
   async publish(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<ProgramResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
-    return this.toResponse(await this.programs.publish(organizationId, id, user.sub));
+    return this.toResponse(
+      await this.programs.publish(organizationId, id, user.sub)
+    );
   }
 
   @Post(':id/archive')
   async archive(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<ProgramResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_PROGRAMS');
-    return this.toResponse(await this.programs.archive(organizationId, id, user.sub));
+    return this.toResponse(
+      await this.programs.archive(organizationId, id, user.sub)
+    );
   }
 
-  private toResponse(program: Program & { translations: ProgramTranslation[] }): ProgramResponseDto {
+  private toResponse(
+    program: Program & { translations: ProgramTranslation[] }
+  ): ProgramResponseDto {
     return {
       id: program.id,
       organizationId: program.organizationId,
@@ -142,7 +153,10 @@ export class ProgramController {
         degree: t.degree,
         eligibilityCriteria: t.eligibilityCriteria,
       })),
-      tuitionFeeAmount: program.tuitionFeeAmount === null ? null : program.tuitionFeeAmount.toFixed(2),
+      tuitionFeeAmount:
+        program.tuitionFeeAmount === null
+          ? null
+          : program.tuitionFeeAmount.toFixed(2),
       tuitionFeeCurrency: program.tuitionFeeCurrency,
       applicationDeadline: program.applicationDeadline,
       status: program.status,

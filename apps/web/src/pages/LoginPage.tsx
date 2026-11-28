@@ -28,7 +28,9 @@ export default function LoginPage() {
       saveSession(stored);
       navigate('/profile');
     } catch (error) {
-      setMessages(error instanceof ApiError ? error.messages : [t('auth.networkError')]);
+      setMessages(
+        error instanceof ApiError ? error.messages : [t('auth.networkError')]
+      );
     } finally {
       setBusy(false);
     }
@@ -45,24 +47,57 @@ export default function LoginPage() {
                 <StarIcon className="h-3.5 w-3.5" />
                 {t('app.tagline')}
               </span>
-              <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white">{t('auth.welcomeBack')}</h1>
-              <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">{t('auth.signInJourney')}</p>
+              <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white">
+                {t('auth.welcomeBack')}
+              </h1>
+              <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">
+                {t('auth.signInJourney')}
+              </p>
             </div>
 
             <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
               <Alert messages={messages} />
-              <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
-              <Field label={t('auth.password')} name="password" type="password" autoComplete="current-password" placeholder={t('auth.yourPassword')} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <Button type="submit" block disabled={busy}>{busy ? t('auth.signingIn') : t('auth.signIn')}</Button>
+              <Field
+                label={t('auth.email')}
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+              <Field
+                label={t('auth.password')}
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                placeholder={t('auth.yourPassword')}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <Button type="submit" block disabled={busy}>
+                {busy ? t('auth.signingIn') : t('auth.signIn')}
+              </Button>
             </form>
 
-            <p className="mt-3 text-center text-xs text-ink-500 dark:text-ink-300">{t('auth.registeredConfirm')}</p>
+            <p className="mt-3 text-center text-xs text-ink-500 dark:text-ink-300">
+              {t('auth.registeredConfirm')}
+            </p>
             <p className="mt-6 text-center text-sm text-ink-500 dark:text-ink-300">
               {t('auth.newToSit')}{' '}
-              <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200">{t('auth.createAccount')}</Link>
+              <Link
+                to="/register"
+                className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
+              >
+                {t('auth.createAccount')}
+              </Link>
             </p>
           </div>
-          <p className="mt-4 text-center text-xs text-ink-500 dark:text-ink-300">{t('auth.sessionNote')}</p>
+          <p className="mt-4 text-center text-xs text-ink-500 dark:text-ink-300">
+            {t('auth.sessionNote')}
+          </p>
         </div>
       </section>
     </div>

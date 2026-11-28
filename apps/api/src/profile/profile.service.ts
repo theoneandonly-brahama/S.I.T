@@ -384,7 +384,8 @@ export class ProfileService {
       university: profile.university ?? undefined,
       nationality: profile.nationality ?? undefined,
       studyLevel: profile.studyLevel ?? undefined,
-      maxBudgetTnd: profile.maxBudgetTnd != null ? Number(profile.maxBudgetTnd) : undefined,
+      maxBudgetTnd:
+        profile.maxBudgetTnd != null ? Number(profile.maxBudgetTnd) : undefined,
       interests: profile.interests ?? [],
       skills: profile.skills ?? [],
       links: profile.links ?? [],

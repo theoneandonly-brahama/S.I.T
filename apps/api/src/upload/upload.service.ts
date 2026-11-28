@@ -115,8 +115,13 @@ export class UploadService {
       );
     }
 
-    if (purpose === 'ORGANIZATION_LOGO' && !isSquareImage(file.buffer, file.mimetype)) {
-      throw new BadRequestException('Organization logo must be a square image.');
+    if (
+      purpose === 'ORGANIZATION_LOGO' &&
+      !isSquareImage(file.buffer, file.mimetype)
+    ) {
+      throw new BadRequestException(
+        'Organization logo must be a square image.'
+      );
     }
 
     const extension = this.safeExtension(file.originalname, file.mimetype);

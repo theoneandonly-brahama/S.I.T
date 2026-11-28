@@ -25,14 +25,18 @@ import OrganizationProgramsPanel from './OrganizationProgramsPanel.tsx';
 
 describe('OrganizationProgramsPanel', () => {
   beforeEach(() => {
-    listOrganizationProgramsMock.mockReset().mockResolvedValue({ data: [], total: 0, limit: 50, offset: 0 });
+    listOrganizationProgramsMock
+      .mockReset()
+      .mockResolvedValue({ data: [], total: 0, limit: 50, offset: 0 });
     createOrganizationProgramMock.mockReset();
     getProgramPublicationReadinessMock.mockReset();
   });
 
   it('renders and opens create form', async () => {
     render(<OrganizationProgramsPanel token="t" organizationId="org1" />);
-    await waitFor(() => { expect(screen.getByText(/No programs found/i)).toBeTruthy(); });
+    await waitFor(() => {
+      expect(screen.getByText(/No programs found/i)).toBeTruthy();
+    });
     fireEvent.click(screen.getByRole('button', { name: /New program/i }));
     expect(screen.getAllByLabelText(/^Title$/i).length).toBeGreaterThan(0);
   });

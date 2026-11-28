@@ -76,6 +76,8 @@ RUN adduser --system --uid 1001 nestjs
 # UploadService creates this directory at construction time. /app is owned
 # by root, so the non-root runtime user cannot mkdir it at startup.
 RUN mkdir -p /app/uploads && chown nestjs:nodejs /app/uploads
+# Local dev seed scripts are mounted at runtime in Compose (gitignored, not baked into image).
+RUN mkdir -p /app/scripts && chown nestjs:nodejs /app/scripts
 
 USER nestjs
 COPY --from=prod-deps --chown=nestjs:nodejs /out/node_modules ./node_modules
@@ -87,8 +89,6 @@ COPY --from=builder   --chown=nestjs:nodejs /app/apps/api/dist ./dist
 # first `docker compose up`).
 COPY --from=prod-deps --chown=nestjs:nodejs /out/prisma ./prisma
 COPY --from=prod-deps --chown=nestjs:nodejs /out/prisma.config.ts ./prisma.config.ts
-# Local dev seed scripts are mounted at runtime in Compose (gitignored, not baked into image).
-RUN mkdir -p /app/scripts && chown nestjs:nodejs /app/scripts
 
 EXPOSE 3000
 # Apply database migrations, then run local dev seed if present, then start API.

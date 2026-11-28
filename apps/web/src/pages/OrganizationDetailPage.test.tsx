@@ -20,7 +20,10 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/organizations/uni-tunis']}>
       <Routes>
-        <Route path="/organizations/:slug" element={<OrganizationDetailPage />} />
+        <Route
+          path="/organizations/:slug"
+          element={<OrganizationDetailPage />}
+        />
       </Routes>
     </MemoryRouter>
   );
@@ -38,7 +41,13 @@ const org = {
   organizationType: 'UNIVERSITY' as const,
   logoUrl: null,
   defaultLocale: 'fr' as const,
-  translations: [{ locale: 'fr' as const, name: 'University of Tunis', description: 'A public university.' }],
+  translations: [
+    {
+      locale: 'fr' as const,
+      name: 'University of Tunis',
+      description: 'A public university.',
+    },
+  ],
   status: 'PUBLISHED' as const,
   publishedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -81,18 +90,27 @@ describe('OrganizationDetailPage', () => {
 
     renderPage();
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'University of Tunis' })).toBeTruthy();
+      expect(
+        screen.getByRole('heading', { name: 'University of Tunis' })
+      ).toBeTruthy();
     });
     expect(screen.getByText('Computer Science')).toBeTruthy();
     expect(screen.getByText('Open')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Computer Science/i }).getAttribute('href')).toBe(
-      '/organizations/uni-tunis/programs/cs-bsc'
-    );
+    expect(
+      screen
+        .getByRole('link', { name: /Computer Science/i })
+        .getAttribute('href')
+    ).toBe('/organizations/uni-tunis/programs/cs-bsc');
   });
 
   it('renders error state', async () => {
     getPublicOrganizationMock.mockRejectedValue(new Error('Not found'));
-    listPublicProgramsMock.mockResolvedValue({ data: [], total: 0, limit: 50, offset: 0 });
+    listPublicProgramsMock.mockResolvedValue({
+      data: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
     renderPage();
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('Not found');

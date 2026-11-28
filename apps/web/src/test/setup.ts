@@ -8,7 +8,11 @@ import ar from '../i18n/ar.json';
 
 // Initialize i18n for tests with real resources (deterministic, no browser detector).
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } },
+  resources: {
+    en: { translation: en },
+    fr: { translation: fr },
+    ar: { translation: ar },
+  },
   lng: 'en',
   fallbackLng: 'en',
   supportedLngs: ['fr', 'en', 'ar'],

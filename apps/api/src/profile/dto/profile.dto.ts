@@ -122,11 +122,20 @@ export class ProfileResponseDto {
   university?: string;
   @ApiPropertyOptional({ description: 'Nationality.', example: 'Tunisian' })
   nationality?: string;
-  @ApiPropertyOptional({ description: 'Current or target study level.', example: 'Licence' })
+  @ApiPropertyOptional({
+    description: 'Current or target study level.',
+    example: 'Licence',
+  })
   studyLevel?: string;
-  @ApiPropertyOptional({ description: 'Maximum annual budget in TND.', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Maximum annual budget in TND.',
+    example: 5000,
+  })
   maxBudgetTnd?: number;
-  @ApiPropertyOptional({ description: 'Academic/professional interests.', example: ['AI', 'Data Science'] })
+  @ApiPropertyOptional({
+    description: 'Academic/professional interests.',
+    example: ['AI', 'Data Science'],
+  })
   interests: string[];
   @ApiProperty({ description: 'Skills list.', example: ['React', 'Python'] })
   skills: string[];
@@ -219,14 +228,20 @@ export class CreateProfileDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  @ApiPropertyOptional({ description: 'Current or target study level.', example: 'Licence' })
+  @ApiPropertyOptional({
+    description: 'Current or target study level.',
+    example: 'Licence',
+  })
   studyLevel?: string;
 
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
-  @ApiPropertyOptional({ description: 'Maximum annual budget in TND.', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Maximum annual budget in TND.',
+    example: 5000,
+  })
   maxBudgetTnd?: number;
 
   @IsOptional()
@@ -236,7 +251,10 @@ export class CreateProfileDto {
   @IsString({ each: true })
   @MinLength(1, { each: true })
   @MaxLength(60, { each: true })
-  @ApiPropertyOptional({ description: 'Academic/professional interests.', example: ['AI', 'Data Science'] })
+  @ApiPropertyOptional({
+    description: 'Academic/professional interests.',
+    example: ['AI', 'Data Science'],
+  })
   interests?: string[];
 
   @IsOptional()
@@ -373,14 +391,20 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  @ApiPropertyOptional({ description: 'Current or target study level.', example: 'Licence' })
+  @ApiPropertyOptional({
+    description: 'Current or target study level.',
+    example: 'Licence',
+  })
   studyLevel?: string;
 
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1_000_000)
-  @ApiPropertyOptional({ description: 'Maximum annual budget in TND.', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Maximum annual budget in TND.',
+    example: 5000,
+  })
   maxBudgetTnd?: number;
 
   @IsOptional()
@@ -390,7 +414,10 @@ export class UpdateProfileDto {
   @IsString({ each: true })
   @MinLength(1, { each: true })
   @MaxLength(60, { each: true })
-  @ApiPropertyOptional({ description: 'Academic/professional interests.', example: ['AI', 'Data Science'] })
+  @ApiPropertyOptional({
+    description: 'Academic/professional interests.',
+    example: ['AI', 'Data Science'],
+  })
   interests?: string[];
 
   @IsOptional()

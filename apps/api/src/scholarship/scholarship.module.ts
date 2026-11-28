@@ -10,8 +10,18 @@ import { ScholarshipController } from './scholarship.controller.js';
 import { ScholarshipService } from './scholarship.service.js';
 
 @Module({
-  imports: [PrismaModule, AccountModule, TokenModule, AuditModule, OrganizationModule],
-  controllers: [ScholarshipController, OrganizationScholarshipController, PublicScholarshipController],
+  imports: [
+    PrismaModule,
+    AccountModule,
+    TokenModule,
+    AuditModule,
+    OrganizationModule,
+  ],
+  controllers: [
+    ScholarshipController,
+    OrganizationScholarshipController,
+    PublicScholarshipController,
+  ],
   providers: [ScholarshipService],
   exports: [ScholarshipService],
 })

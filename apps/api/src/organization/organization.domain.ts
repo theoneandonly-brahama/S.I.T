@@ -200,7 +200,10 @@ function normalizeOrganizationTranslations(
   fallbackName: string,
   fallbackDescription: string | null
 ): NormalizedOrganizationTranslation[] {
-  const byLocale = new Map<OrganizationLocale, NormalizedOrganizationTranslation>();
+  const byLocale = new Map<
+    OrganizationLocale,
+    NormalizedOrganizationTranslation
+  >();
 
   for (const t of translations ?? []) {
     if (!ORGANIZATION_LOCALES.includes(t.locale)) {
@@ -208,7 +211,11 @@ function normalizeOrganizationTranslations(
     }
     byLocale.set(t.locale, {
       locale: t.locale,
-      name: normalizeRequiredText(t.name, ORGANIZATION_NAME_MAX_LENGTH, `translations.${t.locale}.name`),
+      name: normalizeRequiredText(
+        t.name,
+        ORGANIZATION_NAME_MAX_LENGTH,
+        `translations.${t.locale}.name`
+      ),
       description: normalizeOptionalText(
         t.description,
         ORGANIZATION_DESCRIPTION_MAX_LENGTH,
@@ -225,7 +232,9 @@ function normalizeOrganizationTranslations(
     });
   }
 
-  return ORGANIZATION_LOCALES.filter((l) => byLocale.has(l)).map((l) => byLocale.get(l)!);
+  return ORGANIZATION_LOCALES.filter((l) => byLocale.has(l)).map((l) =>
+    byLocale.get(l)!
+  );
 }
 
 export function normalizeOrganizationInput(
@@ -417,17 +426,26 @@ export function normalizeOrganizationPatch(
   }
 
   if (input.translations !== undefined) {
-    const byLocale = new Map<OrganizationLocale, NormalizedOrganizationTranslation>();
+    const byLocale = new Map<
+      OrganizationLocale,
+      NormalizedOrganizationTranslation
+    >();
     for (const t of input.translations) {
       if (!ORGANIZATION_LOCALES.includes(t.locale)) {
         throw new OrganizationDomainError('translation locale is invalid.');
       }
       if (byLocale.has(t.locale)) {
-        throw new OrganizationDomainError(`Duplicate translation locale: ${t.locale}.`);
+        throw new OrganizationDomainError(
+          `Duplicate translation locale: ${t.locale}.`
+        );
       }
       byLocale.set(t.locale, {
         locale: t.locale,
-        name: normalizeRequiredText(t.name, ORGANIZATION_NAME_MAX_LENGTH, `translations.${t.locale}.name`),
+        name: normalizeRequiredText(
+          t.name,
+          ORGANIZATION_NAME_MAX_LENGTH,
+          `translations.${t.locale}.name`
+        ),
         description: normalizeOptionalText(
           t.description,
           ORGANIZATION_DESCRIPTION_MAX_LENGTH,

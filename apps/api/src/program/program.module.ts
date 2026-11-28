@@ -10,8 +10,18 @@ import { PublicProgramController } from './public-program.controller.js';
 import { PublicProgramSearchController } from './public-program-search.controller.js';
 
 @Module({
-  imports: [PrismaModule, AccountModule, TokenModule, AuditModule, OrganizationModule],
-  controllers: [ProgramController, PublicProgramController, PublicProgramSearchController],
+  imports: [
+    PrismaModule,
+    AccountModule,
+    TokenModule,
+    AuditModule,
+    OrganizationModule,
+  ],
+  controllers: [
+    ProgramController,
+    PublicProgramController,
+    PublicProgramSearchController,
+  ],
   providers: [ProgramService],
   exports: [ProgramService],
 })

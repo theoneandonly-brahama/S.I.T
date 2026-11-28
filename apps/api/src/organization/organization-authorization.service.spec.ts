@@ -17,7 +17,11 @@ describe('OrganizationAuthorizationService', () => {
 
   it('allows platform override', async () => {
     await expect(
-      service.assertCan('org-1', { sub: 'u1', role: Role.SUPER_ADMINISTRATOR }, 'MANAGE_ORG')
+      service.assertCan(
+        'org-1',
+        { sub: 'u1', role: Role.SUPER_ADMINISTRATOR },
+        'MANAGE_ORG'
+      )
     ).resolves.toBeUndefined();
     expect(prisma.organizationMembership.findFirst).not.toHaveBeenCalled();
   });
@@ -25,12 +29,20 @@ describe('OrganizationAuthorizationService', () => {
   it('allows active member with required role and denies otherwise', async () => {
     prisma.organizationMembership.findFirst.mockResolvedValue({ id: 'm1' });
     await expect(
-      service.assertCan('org-1', { sub: 'u1', role: Role.STUDENT }, 'MANAGE_PROGRAMS')
+      service.assertCan(
+        'org-1',
+        { sub: 'u1', role: Role.STUDENT },
+        'MANAGE_PROGRAMS'
+      )
     ).resolves.toBeUndefined();
 
     prisma.organizationMembership.findFirst.mockResolvedValue(null);
     await expect(
-      service.assertCan('org-1', { sub: 'u1', role: Role.STUDENT }, 'MANAGE_ORG')
+      service.assertCan(
+        'org-1',
+        { sub: 'u1', role: Role.STUDENT },
+        'MANAGE_ORG'
+      )
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

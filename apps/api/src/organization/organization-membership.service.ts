@@ -17,18 +17,22 @@ import {
 
 @Injectable()
 export class OrganizationMembershipService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService
+  ) {}
 
   async assign(
     organizationId: string,
     createdByAccountId: string,
-    input: OrganizationMembershipAssignInput,
+    input: OrganizationMembershipAssignInput
   ): Promise<OrganizationMembership> {
     let normalized;
     try {
       normalized = normalizeOrganizationMembershipAssign(input);
     } catch (error) {
-      if (error instanceof OrganizationMembershipDomainError) throw new BadRequestException(error.message);
+      if (error instanceof OrganizationMembershipDomainError)
+        throw new BadRequestException(error.message);
       throw error;
     }
 
@@ -38,7 +42,10 @@ export class OrganizationMembershipService {
       select: { id: true, isBanned: true },
     });
     if (!account) throw new NotFoundException('Account not found.');
-    if (account.isBanned) throw new BadRequestException('Cannot assign membership to a banned account.');
+    if (account.isBanned)
+      throw new BadRequestException(
+        'Cannot assign membership to a banned account.'
+      );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -64,14 +71,21 @@ export class OrganizationMembershipService {
         return membership;
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Account is already a member of this organization.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Account is already a member of this organization.'
+        );
       }
       throw error;
     }
   }
 
-  async listByOrganization(organizationId: string): Promise<OrganizationMembership[]> {
+  async listByOrganization(
+    organizationId: string
+  ): Promise<OrganizationMembership[]> {
     await this.requireOrganization(organizationId);
     return this.prisma.organizationMembership.findMany({
       where: { organizationId },
@@ -83,7 +97,7 @@ export class OrganizationMembershipService {
     organizationId: string,
     membershipId: string,
     actorAccountId: string,
-    input: OrganizationMembershipPatchInput,
+    input: OrganizationMembershipPatchInput
   ): Promise<OrganizationMembership> {
     const before = await this.requireMembership(organizationId, membershipId);
 
@@ -91,14 +105,21 @@ export class OrganizationMembershipService {
     try {
       patch = normalizeOrganizationMembershipPatch(input);
     } catch (error) {
-      if (error instanceof OrganizationMembershipDomainError) throw new BadRequestException(error.message);
+      if (error instanceof OrganizationMembershipDomainError)
+        throw new BadRequestException(error.message);
       throw error;
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.organizationMembership.update({ where: { id: membershipId }, data: patch });
+      const updated = await tx.organizationMembership.update({
+        where: { id: membershipId },
+        data: patch,
+      });
       const actorRef = await this.audit.actorRefFor(tx, actorAccountId);
-      const transition = patch.status === 'REVOKED' ? 'membership_revoke' : 'membership_role_change';
+      const transition =
+        patch.status === 'REVOKED'
+          ? 'membership_revoke'
+          : 'membership_role_change';
       await this.audit.recordOrganizationMembership(tx, {
         organizationId,
         membershipId,
@@ -112,7 +133,14 @@ export class OrganizationMembershipService {
     });
   }
 
-  async listEligibleAccounts(organizationId: string): Promise<Array<{ accountId: string; email: string; firstName: string | null; lastName: string | null }>> {
+  async listEligibleAccounts(organizationId: string): Promise<
+    Array<{
+      accountId: string;
+      email: string;
+      firstName: string | null;
+      lastName: string | null;
+    }>
+  > {
     await this.requireOrganization(organizationId);
     const accounts = await this.prisma.account.findMany({
       where: {
@@ -136,13 +164,22 @@ export class OrganizationMembershipService {
   }
 
   private async requireOrganization(organizationId: string): Promise<void> {
-    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
+    });
     if (!organization) throw new NotFoundException('Organization not found.');
   }
 
-  private async requireMembership(organizationId: string, membershipId: string): Promise<OrganizationMembership> {
-    const membership = await this.prisma.organizationMembership.findFirst({ where: { id: membershipId, organizationId } });
-    if (!membership) throw new NotFoundException('Organization membership not found.');
+  private async requireMembership(
+    organizationId: string,
+    membershipId: string
+  ): Promise<OrganizationMembership> {
+    const membership = await this.prisma.organizationMembership.findFirst({
+      where: { id: membershipId, organizationId },
+    });
+    if (!membership)
+      throw new NotFoundException('Organization membership not found.');
     return membership;
   }
 }

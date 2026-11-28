@@ -31,7 +31,6 @@ interface VerificationStepperProps {
   onSubmitted: () => void;
 }
 
-
 /** Three-step student journey for the first submission and every resubmission. */
 export default function VerificationStepper({
   initial = null,
@@ -130,7 +129,14 @@ export default function VerificationStepper({
       </p>
 
       <div className="mt-6 rounded-xl border border-ink-200 bg-ink-50 p-4 dark:border-white/10 dark:bg-white/5">
-        <Stepper steps={[t('verification.chooseEvidence'), t('verification.checkDetails'), t('verification.submitStep')]} current={step} />
+        <Stepper
+          steps={[
+            t('verification.chooseEvidence'),
+            t('verification.checkDetails'),
+            t('verification.submitStep'),
+          ]}
+          current={step}
+        />
       </div>
 
       <div className="mt-6">
@@ -203,12 +209,17 @@ export default function VerificationStepper({
 
           <div className="flex flex-wrap gap-2">
             <StatusBadge tone="neutral">
-              {t('verification.attemptOf', { count: initial?.attemptCount ?? 0 })}
+              {t('verification.attemptOf', {
+                count: initial?.attemptCount ?? 0,
+              })}
             </StatusBadge>
             <StatusBadge tone="neutral">
-              {t('verification.correlationId')}: {initial?.correlationId ?? t('verification.assignedOnSubmit')}
+              {t('verification.correlationId')}:{' '}
+              {initial?.correlationId ?? t('verification.assignedOnSubmit')}
             </StatusBadge>
-            <StatusBadge tone="warning">{t('verification.flagsAdvisoryOnly')}</StatusBadge>
+            <StatusBadge tone="warning">
+              {t('verification.flagsAdvisoryOnly')}
+            </StatusBadge>
           </div>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

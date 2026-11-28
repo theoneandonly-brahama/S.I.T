@@ -1,10 +1,24 @@
-import { Controller, Get, NotFoundException, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Query,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Program, ProgramTranslation } from '@prisma/client';
-import { ProgramSearchResponseDto, PublicProgramResponseDto, SearchPublicProgramsQueryDto } from './dto/program.dto.js';
+import {
+  ProgramSearchResponseDto,
+  PublicProgramResponseDto,
+  SearchPublicProgramsQueryDto,
+} from './dto/program.dto.js';
 import { ProgramService } from './program.service.js';
 
-type PublicProgram = Program & { translations: ProgramTranslation[]; organization: { slug: string } };
+type PublicProgram = Program & {
+  translations: ProgramTranslation[];
+  organization: { slug: string };
+};
 
 @Controller('public/programs')
 export class PublicProgramSearchController {
@@ -12,7 +26,9 @@ export class PublicProgramSearchController {
 
   @Get('search')
   @Throttle({ default: { ttl: 60_000, limit: 60 } })
-  async search(@Query() query: SearchPublicProgramsQueryDto): Promise<ProgramSearchResponseDto> {
+  async search(
+    @Query() query: SearchPublicProgramsQueryDto
+  ): Promise<ProgramSearchResponseDto> {
     const limit = query.limit ?? 20;
     const result = await this.programs.searchPublished({ ...query, limit });
     return {
@@ -24,7 +40,9 @@ export class PublicProgramSearchController {
 
   @Get(':id')
   @Throttle({ default: { ttl: 60_000, limit: 60 } })
-  async findById(@Param('id', new ParseUUIDPipe()) id: string): Promise<PublicProgramResponseDto> {
+  async findById(
+    @Param('id', new ParseUUIDPipe()) id: string
+  ): Promise<PublicProgramResponseDto> {
     const program = await this.programs.findPublishedById(id);
     if (!program) throw new NotFoundException('Program not found.');
     return this.toResponse(program);
@@ -44,13 +62,23 @@ export class PublicProgramSearchController {
       eligibilityCriteria: program.eligibilityCriteria,
       teachingLanguage: program.teachingLanguage,
       defaultLocale: program.defaultLocale,
-      translations: program.translations.map((t) => ({ locale: t.locale, title: t.title, description: t.description, field: t.field, level: t.level, degree: t.degree, eligibilityCriteria: t.eligibilityCriteria })),
+      translations: program.translations.map((t) => ({
+        locale: t.locale,
+        title: t.title,
+        description: t.description,
+        field: t.field,
+        level: t.level,
+        degree: t.degree,
+        eligibilityCriteria: t.eligibilityCriteria,
+      })),
       tuitionFeeAmount: program.tuitionFeeAmount?.toString() ?? null,
       tuitionFeeCurrency: program.tuitionFeeCurrency,
       applicationDeadline: program.applicationDeadline,
       status: program.status,
       publishedAt: program.publishedAt,
-      isOpen: program.status === 'PUBLISHED' && program.applicationDeadline.getTime() >= Date.now(),
+      isOpen:
+        program.status === 'PUBLISHED' &&
+        program.applicationDeadline.getTime() >= Date.now(),
     };
   }
 }

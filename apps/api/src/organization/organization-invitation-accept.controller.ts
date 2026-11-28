@@ -2,10 +2,17 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/auth.guard.js';
-import { AcceptOrganizationInvitationDto, OrganizationInvitationResponseDto } from './dto/organization-invitation.dto.js';
+import {
+  AcceptOrganizationInvitationDto,
+  OrganizationInvitationResponseDto,
+} from './dto/organization-invitation.dto.js';
 import { OrganizationInvitationService } from './organization-invitation.service.js';
 
-interface RequestUser { sub: string; email: string; role: Role; }
+interface RequestUser {
+  sub: string;
+  email: string;
+  role: Role;
+}
 
 @Controller('organization-invitations')
 @UseGuards(JwtAuthGuard)
@@ -15,7 +22,7 @@ export class OrganizationInvitationAcceptController {
   @Post('accept')
   async accept(
     @CurrentUser() user: RequestUser,
-    @Body() dto: AcceptOrganizationInvitationDto,
+    @Body() dto: AcceptOrganizationInvitationDto
   ): Promise<OrganizationInvitationResponseDto> {
     const result = await this.invitations.accept(dto.token, user.sub);
     return {

@@ -26,18 +26,33 @@ export default function ConfirmEmailPage() {
     }
     verifyEmail(token)
       .then((response) => {
-        if (response.verified) { setState('success'); return; }
+        if (response.verified) {
+          setState('success');
+          return;
+        }
         setState('error');
         setMessages([t('auth.notConfirmed')]);
       })
       .catch((error: unknown) => {
         setState('error');
-        setMessages(error instanceof ApiError ? error.messages : [t('auth.networkError')]);
+        setMessages(
+          error instanceof ApiError ? error.messages : [t('auth.networkError')]
+        );
       });
   }, [token, t]);
 
-  const title = state === 'success' ? t('auth.emailConfirmed') : state === 'error' ? t('auth.confirmationFailed') : t('auth.confirmingEmail');
-  const description = state === 'success' ? t('auth.confirmSuccessDesc') : state === 'error' ? t('auth.confirmFailedDesc') : t('auth.confirmPendingDesc');
+  const title =
+    state === 'success'
+      ? t('auth.emailConfirmed')
+      : state === 'error'
+        ? t('auth.confirmationFailed')
+        : t('auth.confirmingEmail');
+  const description =
+    state === 'success'
+      ? t('auth.confirmSuccessDesc')
+      : state === 'error'
+        ? t('auth.confirmFailedDesc')
+        : t('auth.confirmPendingDesc');
 
   return (
     <section className="mx-auto flex max-w-6xl justify-center px-4 py-14 sm:px-6 md:py-20">
@@ -48,15 +63,45 @@ export default function ConfirmEmailPage() {
               <StarIcon className="h-3.5 w-3.5" />
               {t('app.tagline')}
             </span>
-            <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white">{title}</h1>
-            <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">{description}</p>
+            <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white">
+              {title}
+            </h1>
+            <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">
+              {description}
+            </p>
           </div>
-          <div className="mt-6"><Alert messages={messages} tone={state === 'success' ? 'success' : 'error'} /></div>
-          {state === 'pending' && <p className="mt-6 text-center text-sm text-ink-500 dark:text-ink-300" role="status">{t('auth.verifying')}</p>}
+          <div className="mt-6">
+            <Alert
+              messages={messages}
+              tone={state === 'success' ? 'success' : 'error'}
+            />
+          </div>
+          {state === 'pending' && (
+            <p
+              className="mt-6 text-center text-sm text-ink-500 dark:text-ink-300"
+              role="status"
+            >
+              {t('auth.verifying')}
+            </p>
+          )}
           {state !== 'pending' && (
             <div className="mt-6 space-y-3">
-              <Link to="/login" className={buttonClass('primary', 'md', 'w-full')}>{state === 'success' ? t('auth.signIn') : t('auth.backToSignIn')}</Link>
-              {state === 'error' && <Link to="/register" className={buttonClass('secondary', 'md', 'w-full')}>{t('auth.createAccount')}</Link>}
+              <Link
+                to="/login"
+                className={buttonClass('primary', 'md', 'w-full')}
+              >
+                {state === 'success'
+                  ? t('auth.signIn')
+                  : t('auth.backToSignIn')}
+              </Link>
+              {state === 'error' && (
+                <Link
+                  to="/register"
+                  className={buttonClass('secondary', 'md', 'w-full')}
+                >
+                  {t('auth.createAccount')}
+                </Link>
+              )}
             </div>
           )}
         </div>

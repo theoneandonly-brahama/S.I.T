@@ -37,7 +37,11 @@ export default function VerificationNotificationList({
           the server.
         </p>
         {onMarkAllRead && unread > 0 && (
-          <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void onMarkAllRead()}>
+          <button
+            type="button"
+            className={buttonClass('secondary', 'sm')}
+            onClick={() => void onMarkAllRead()}
+          >
             {t('notifications.markAllRead')}
           </button>
         )}
@@ -82,7 +86,13 @@ export default function VerificationNotificationList({
                 </p>
                 <div className="flex gap-2">
                   {!notification.readAt && onMarkRead && (
-                    <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void onMarkRead(notification.id)}>{t('notifications.markRead')}</button>
+                    <button
+                      type="button"
+                      className={buttonClass('secondary', 'sm')}
+                      onClick={() => void onMarkRead(notification.id)}
+                    >
+                      {t('notifications.markRead')}
+                    </button>
                   )}
                   {canOpenStatus ? (
                     <Link

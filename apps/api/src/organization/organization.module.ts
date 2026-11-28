@@ -41,6 +41,11 @@ import { OrganizationService } from './organization.service.js';
     OrganizationAuthorizationService,
     RolesGuard,
   ],
-  exports: [OrganizationService, OrganizationMembershipService, OrganizationInvitationService, OrganizationAuthorizationService],
+  exports: [
+    OrganizationService,
+    OrganizationMembershipService,
+    OrganizationInvitationService,
+    OrganizationAuthorizationService,
+  ],
 })
 export class OrganizationModule {}

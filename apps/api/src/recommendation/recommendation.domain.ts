@@ -75,19 +75,45 @@ export function scoreProgramRecommendation(input: {
   // Nationality
   const nationality = normalize(input.profileNationality);
   const eligibility = normalize(input.program.eligibilityCriteria);
-  const programText = normalize([input.program.title, input.program.field, input.program.description, input.program.eligibilityCriteria].filter(Boolean).join(' '));
-  const openNationality = ['international', 'open to all', 'all nationalities', 'any nationality', 'etranger', 'foreign', 'toutes nationalites'];
-  const restrictiveNationality = /\b(nationalit|citizen|citoyen|reserved for|only for|must be)\b/.test(eligibility);
-  const programHasOpenNationality = openNationality.some((s) => eligibility.includes(s));
-  const programHasNationalityRule = restrictiveNationality && !programHasOpenNationality;
+  const programText = normalize(
+    [
+      input.program.title,
+      input.program.field,
+      input.program.description,
+      input.program.eligibilityCriteria,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  );
+  const openNationality = [
+    'international',
+    'open to all',
+    'all nationalities',
+    'any nationality',
+    'etranger',
+    'foreign',
+    'toutes nationalites',
+  ];
+  const restrictiveNationality =
+    /\b(nationalit|citizen|citoyen|reserved for|only for|must be)\b/.test(
+      eligibility
+    );
+  const programHasOpenNationality = openNationality.some((s) =>
+    eligibility.includes(s)
+  );
+  const programHasNationalityRule =
+    restrictiveNationality && !programHasOpenNationality;
   let nationalityMatched = false;
   let nationalityContribution = 0;
   let nationalityReason: string;
   if (!nationality) {
     incompleteProfile.push('nationality');
-    nationalityReason = 'Add your nationality to improve recommendation accuracy.';
+    nationalityReason =
+      'Add your nationality to improve recommendation accuracy.';
   } else if (programHasNationalityRule) {
-    nationalityMatched = eligibility.includes(nationality) || hasAnyToken(eligibility, tokens(nationality));
+    nationalityMatched =
+      eligibility.includes(nationality) ||
+      hasAnyToken(eligibility, tokens(nationality));
     nationalityContribution = nationalityMatched ? weights.nationalityMatch : 0;
     nationalityReason = nationalityMatched
       ? 'Your nationality matches the program eligibility criteria.'
@@ -95,13 +121,22 @@ export function scoreProgramRecommendation(input: {
   } else {
     nationalityMatched = true;
     nationalityContribution = weights.nationalityMatch;
-    nationalityReason = 'No restrictive nationality requirement detected; your profile nationality is compatible.';
+    nationalityReason =
+      'No restrictive nationality requirement detected; your profile nationality is compatible.';
   }
-  reasons.push({ criterion: 'nationality_match', weight: weights.nationalityMatch, contribution: nationalityContribution, matched: nationalityMatched, reason: nationalityReason });
+  reasons.push({
+    criterion: 'nationality_match',
+    weight: weights.nationalityMatch,
+    contribution: nationalityContribution,
+    matched: nationalityMatched,
+    reason: nationalityReason,
+  });
 
   // Study level
   const studyLevel = normalize(input.profileStudyLevel);
-  const programLevel = normalize([input.program.level, input.program.degree].filter(Boolean).join(' '));
+  const programLevel = normalize(
+    [input.program.level, input.program.degree].filter(Boolean).join(' ')
+  );
   let studyMatched = false;
   let studyContribution = 0;
   let studyReason: string;
@@ -110,15 +145,25 @@ export function scoreProgramRecommendation(input: {
     studyReason = 'Add your study level to improve recommendation accuracy.';
   } else {
     const studyTokens = tokens(studyLevel);
-    studyMatched = studyTokens.length > 0 && hasAnyToken(programLevel, studyTokens);
+    studyMatched =
+      studyTokens.length > 0 && hasAnyToken(programLevel, studyTokens);
     // also direct containment for common labels
-    if (!studyMatched) studyMatched = programLevel.includes(studyLevel) || studyLevel.includes(normalize(input.program.level));
+    if (!studyMatched)
+      studyMatched =
+        programLevel.includes(studyLevel) ||
+        studyLevel.includes(normalize(input.program.level));
     studyContribution = studyMatched ? weights.studyLevelMatch : 0;
     studyReason = studyMatched
       ? `Your study level matches the program level/degree (${input.program.level} / ${input.program.degree}).`
       : `Your study level does not clearly match the program level/degree (${input.program.level} / ${input.program.degree}).`;
   }
-  reasons.push({ criterion: 'study_level_match', weight: weights.studyLevelMatch, contribution: studyContribution, matched: studyMatched, reason: studyReason });
+  reasons.push({
+    criterion: 'study_level_match',
+    weight: weights.studyLevelMatch,
+    contribution: studyContribution,
+    matched: studyMatched,
+    reason: studyReason,
+  });
 
   // Budget (TND)
   const budget = input.profileMaxBudgetTnd;
@@ -129,11 +174,13 @@ export function scoreProgramRecommendation(input: {
   let budgetReason: string;
   if (budget == null || Number.isNaN(Number(budget))) {
     incompleteProfile.push('maxBudgetTnd');
-    budgetReason = 'Add your maximum budget (TND) to improve recommendation accuracy.';
+    budgetReason =
+      'Add your maximum budget (TND) to improve recommendation accuracy.';
   } else if (fee == null) {
     budgetMatched = true;
     budgetContribution = weights.budgetMatch;
-    budgetReason = 'Program tuition is not specified; budget cannot be a barrier based on available data.';
+    budgetReason =
+      'Program tuition is not specified; budget cannot be a barrier based on available data.';
   } else if (currency && currency !== 'tnd') {
     budgetMatched = false;
     budgetContribution = 0;
@@ -145,10 +192,18 @@ export function scoreProgramRecommendation(input: {
       ? `Program tuition (${Number(fee)} TND) is within your maximum budget (${Number(budget)} TND).`
       : `Program tuition (${Number(fee)} TND) exceeds your maximum budget (${Number(budget)} TND).`;
   }
-  reasons.push({ criterion: 'budget_match', weight: weights.budgetMatch, contribution: budgetContribution, matched: budgetMatched, reason: budgetReason });
+  reasons.push({
+    criterion: 'budget_match',
+    weight: weights.budgetMatch,
+    contribution: budgetContribution,
+    matched: budgetMatched,
+    reason: budgetReason,
+  });
 
   // Interests
-  const interests = (input.profileInterests ?? []).map((s) => normalize(s)).filter(Boolean);
+  const interests = (input.profileInterests ?? [])
+    .map((s) => normalize(s))
+    .filter(Boolean);
   let interestsMatched = false;
   let interestsContribution = 0;
   let interestsReason: string;
@@ -164,8 +219,16 @@ export function scoreProgramRecommendation(input: {
       ? `Your interests align with the program (${[...new Set(overlap)].slice(0, 4).join(', ')}).`
       : 'Your interests do not clearly align with this program yet.';
   }
-  reasons.push({ criterion: 'interests_match', weight: weights.interestsMatch, contribution: interestsContribution, matched: interestsMatched, reason: interestsReason });
+  reasons.push({
+    criterion: 'interests_match',
+    weight: weights.interestsMatch,
+    contribution: interestsContribution,
+    matched: interestsMatched,
+    reason: interestsReason,
+  });
 
-  const score = Number(reasons.reduce((sum, r) => sum + r.contribution, 0).toFixed(4));
+  const score = Number(
+    reasons.reduce((sum, r) => sum + r.contribution, 0).toFixed(4)
+  );
   return { score, reasons, incompleteProfile: [...new Set(incompleteProfile)] };
 }

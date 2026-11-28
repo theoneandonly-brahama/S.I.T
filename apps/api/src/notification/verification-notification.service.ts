@@ -71,7 +71,10 @@ export class VerificationNotificationService {
     });
   }
 
-  async markRead(accountId: string, id: string): Promise<VerificationNotification> {
+  async markRead(
+    accountId: string,
+    id: string
+  ): Promise<VerificationNotification> {
     const existing = await this.prisma.verificationNotification.findFirst({
       where: { id, accountId },
     });

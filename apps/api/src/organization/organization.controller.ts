@@ -36,13 +36,13 @@ interface RequestUser {
 export class OrganizationController {
   constructor(
     private readonly organizations: OrganizationService,
-    private readonly orgAuth: OrganizationAuthorizationService,
+    private readonly orgAuth: OrganizationAuthorizationService
   ) {}
 
   @Post()
   async create(
     @CurrentUser() user: RequestUser,
-    @Body() dto: CreateOrganizationDto,
+    @Body() dto: CreateOrganizationDto
   ): Promise<OrganizationResponseDto> {
     if (!this.orgAuth.isPlatformOverride(user.role)) {
       throw new ForbiddenException('Insufficient role.');
@@ -57,7 +57,7 @@ export class OrganizationController {
   @Get()
   async list(
     @CurrentUser() user: RequestUser,
-    @Query() query: ListOrganizationsQueryDto,
+    @Query() query: ListOrganizationsQueryDto
   ): Promise<OrganizationListResponseDto> {
     if (!this.orgAuth.isPlatformOverride(user.role)) {
       throw new ForbiddenException('Insufficient role.');
@@ -76,7 +76,7 @@ export class OrganizationController {
   @Get('by-slug/:slug')
   async findBySlug(
     @CurrentUser() user: RequestUser,
-    @Param('slug') slug: string,
+    @Param('slug') slug: string
   ): Promise<OrganizationResponseDto> {
     const organization = await this.organizations.findBySlug(slug);
     if (!organization) throw new NotFoundException('Organization not found.');
@@ -87,7 +87,7 @@ export class OrganizationController {
   @Get(':id')
   async findById(
     @CurrentUser() user: RequestUser,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<OrganizationResponseDto> {
     await this.orgAuth.assertCan(id, user, 'MANAGE_PROGRAMS');
     const organization = await this.organizations.findById(id);
@@ -99,16 +99,22 @@ export class OrganizationController {
   async update(
     @CurrentUser() user: RequestUser,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: UpdateOrganizationDto,
+    @Body() dto: UpdateOrganizationDto
   ): Promise<OrganizationResponseDto> {
     await this.orgAuth.assertCan(id, user, 'MANAGE_ORG');
-    return this.toResponse(await this.organizations.update(id, { sub: user.sub, role: user.role }, dto));
+    return this.toResponse(
+      await this.organizations.update(
+        id,
+        { sub: user.sub, role: user.role },
+        dto
+      )
+    );
   }
 
   @Post(':id/publish')
   async publish(
     @CurrentUser() user: RequestUser,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<OrganizationResponseDto> {
     await this.orgAuth.assertCan(id, user, 'MANAGE_ORG');
     return this.toResponse(await this.organizations.publish(id, user.sub));
@@ -117,13 +123,15 @@ export class OrganizationController {
   @Post(':id/archive')
   async archive(
     @CurrentUser() user: RequestUser,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<OrganizationResponseDto> {
     await this.orgAuth.assertCan(id, user, 'MANAGE_ORG');
     return this.toResponse(await this.organizations.archive(id, user.sub));
   }
 
-  private toResponse(organization: OrganizationWithTranslations): OrganizationResponseDto {
+  private toResponse(
+    organization: OrganizationWithTranslations
+  ): OrganizationResponseDto {
     return {
       id: organization.id,
       slug: organization.slug,

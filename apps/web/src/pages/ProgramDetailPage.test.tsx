@@ -63,7 +63,9 @@ describe('ProgramDetailPage', () => {
 
     renderPage();
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Computer Science' })).toBeTruthy();
+      expect(
+        screen.getByRole('heading', { name: 'Computer Science' })
+      ).toBeTruthy();
     });
     expect(screen.getByText('Applications open')).toBeTruthy();
     expect(screen.getByText('Baccalaureate required')).toBeTruthy();

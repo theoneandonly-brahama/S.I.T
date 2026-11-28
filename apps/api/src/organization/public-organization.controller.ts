@@ -38,7 +38,9 @@ export class PublicOrganizationController {
 
   @Get('by-id/:id')
   @Throttle({ default: { ttl: 60_000, limit: 60 } })
-  async findById(@Param('id', new ParseUUIDPipe()) id: string): Promise<PublicOrganizationResponseDto> {
+  async findById(
+    @Param('id', new ParseUUIDPipe()) id: string
+  ): Promise<PublicOrganizationResponseDto> {
     const organization = await this.organizations.findPublishedById(id);
     if (!organization) throw new NotFoundException('Organization not found.');
     return this.toResponse(organization);

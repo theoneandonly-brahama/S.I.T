@@ -9,7 +9,13 @@ import { AlternanceOfferService } from './alternance-offer.service.js';
 import { PublicAlternanceOfferController } from './public-alternance-offer.controller.js';
 
 @Module({
-  imports: [PrismaModule, AccountModule, TokenModule, AuditModule, OrganizationModule],
+  imports: [
+    PrismaModule,
+    AccountModule,
+    TokenModule,
+    AuditModule,
+    OrganizationModule,
+  ],
   controllers: [AlternanceOfferController, PublicAlternanceOfferController],
   providers: [AlternanceOfferService],
   exports: [AlternanceOfferService],

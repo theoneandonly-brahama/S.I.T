@@ -12,17 +12,26 @@ export class RecommendationReasonDto {
 }
 
 export class ProgramRecommendationDto {
-  @ApiProperty({ type: PublicProgramResponseDto }) program: PublicProgramResponseDto;
+  @ApiProperty({ type: PublicProgramResponseDto })
+  program: PublicProgramResponseDto;
   @ApiProperty() score: number;
-  @ApiProperty({ type: [RecommendationReasonDto] }) reasons: RecommendationReasonDto[];
+  @ApiProperty({ type: [RecommendationReasonDto] })
+  reasons: RecommendationReasonDto[];
   @ApiProperty({ type: [String] }) incompleteProfile: string[];
 }
 
 export class RecommendationListResponseDto {
-  @ApiProperty({ type: [ProgramRecommendationDto] }) data: ProgramRecommendationDto[];
+  @ApiProperty({ type: [ProgramRecommendationDto] })
+  data: ProgramRecommendationDto[];
   @ApiProperty() generatedAt: Date;
 }
 
 export class ListRecommendationsQueryDto {
-  @ApiPropertyOptional({ default: 10 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit?: number = 10;
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number = 10;
 }

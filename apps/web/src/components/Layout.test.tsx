@@ -58,8 +58,12 @@ describe('Layout navigation', () => {
   it('shows sign in and create account to anonymous visitors', () => {
     renderLayout();
 
-    expect(screen.getAllByRole('link', { name: /sign in/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('link', { name: /create account/i }).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByRole('link', { name: /sign in/i }).length
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByRole('link', { name: /create account/i }).length
+    ).toBeGreaterThanOrEqual(1);
 
     expect(screen.queryByRole('link', { name: /^profile$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^documents$/i })).toBeNull();

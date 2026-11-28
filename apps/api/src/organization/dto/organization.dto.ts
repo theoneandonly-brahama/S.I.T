@@ -43,7 +43,11 @@ export class OrganizationTranslationDto {
   @MaxLength(ORGANIZATION_NAME_MAX_LENGTH)
   name: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: ORGANIZATION_DESCRIPTION_MAX_LENGTH })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: ORGANIZATION_DESCRIPTION_MAX_LENGTH,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(ORGANIZATION_DESCRIPTION_MAX_LENGTH)
@@ -53,7 +57,8 @@ export class OrganizationTranslationDto {
 export class OrganizationTranslationResponseDto {
   @ApiProperty({ enum: ORGANIZATION_LOCALES }) locale: OrganizationLocale;
   @ApiProperty() name: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) description: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) description:
+    string | null;
 }
 
 export class CreateOrganizationDto {

@@ -36,15 +36,26 @@ describe('OrganizationMembershipService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    prisma.$transaction.mockImplementation(async (cb: (t: typeof tx) => Promise<unknown>) => cb(tx));
+    prisma.$transaction.mockImplementation(
+      async (cb: (t: typeof tx) => Promise<unknown>) => cb(tx)
+    );
     audit.actorRefFor.mockResolvedValue('actor-ref');
-    service = new OrganizationMembershipService(prisma as never, audit as never);
+    service = new OrganizationMembershipService(
+      prisma as never,
+      audit as never
+    );
   });
 
   it('assigns an active membership', async () => {
     prisma.organization.findUnique.mockResolvedValue({ id: 'org-1' });
-    prisma.account.findUnique.mockResolvedValue({ id: 'acc-2', isBanned: false });
-    tx.organizationMembership.create.mockResolvedValue({ id: 'mem-1', status: 'ACTIVE' });
+    prisma.account.findUnique.mockResolvedValue({
+      id: 'acc-2',
+      isBanned: false,
+    });
+    tx.organizationMembership.create.mockResolvedValue({
+      id: 'mem-1',
+      status: 'ACTIVE',
+    });
 
     await service.assign('org-1', 'admin-1', {
       accountId: 'acc-2',
@@ -66,26 +77,47 @@ describe('OrganizationMembershipService', () => {
   it('rejects missing org/account, banned account, and duplicates', async () => {
     prisma.organization.findUnique.mockResolvedValue(null);
     await expect(
-      service.assign('org-1', 'admin-1', { accountId: 'acc-2', role: 'ORGANIZATION_MEMBER' })
+      service.assign('org-1', 'admin-1', {
+        accountId: 'acc-2',
+        role: 'ORGANIZATION_MEMBER',
+      })
     ).rejects.toBeInstanceOf(NotFoundException);
 
     prisma.organization.findUnique.mockResolvedValue({ id: 'org-1' });
     prisma.account.findUnique.mockResolvedValue(null);
     await expect(
-      service.assign('org-1', 'admin-1', { accountId: 'acc-2', role: 'ORGANIZATION_MEMBER' })
+      service.assign('org-1', 'admin-1', {
+        accountId: 'acc-2',
+        role: 'ORGANIZATION_MEMBER',
+      })
     ).rejects.toBeInstanceOf(NotFoundException);
 
-    prisma.account.findUnique.mockResolvedValue({ id: 'acc-2', isBanned: true });
+    prisma.account.findUnique.mockResolvedValue({
+      id: 'acc-2',
+      isBanned: true,
+    });
     await expect(
-      service.assign('org-1', 'admin-1', { accountId: 'acc-2', role: 'ORGANIZATION_MEMBER' })
+      service.assign('org-1', 'admin-1', {
+        accountId: 'acc-2',
+        role: 'ORGANIZATION_MEMBER',
+      })
     ).rejects.toBeInstanceOf(BadRequestException);
 
-    prisma.account.findUnique.mockResolvedValue({ id: 'acc-2', isBanned: false });
+    prisma.account.findUnique.mockResolvedValue({
+      id: 'acc-2',
+      isBanned: false,
+    });
     prisma.$transaction.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' } as never)
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      } as never)
     );
     await expect(
-      service.assign('org-1', 'admin-1', { accountId: 'acc-2', role: 'ORGANIZATION_MEMBER' })
+      service.assign('org-1', 'admin-1', {
+        accountId: 'acc-2',
+        role: 'ORGANIZATION_MEMBER',
+      })
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -101,8 +133,14 @@ describe('OrganizationMembershipService', () => {
   });
 
   it('updates membership role/status and rejects missing membership', async () => {
-    prisma.organizationMembership.findFirst.mockResolvedValue({ id: 'mem-1', status: 'ACTIVE' });
-    tx.organizationMembership.update.mockResolvedValue({ id: 'mem-1', status: 'REVOKED' });
+    prisma.organizationMembership.findFirst.mockResolvedValue({
+      id: 'mem-1',
+      status: 'ACTIVE',
+    });
+    tx.organizationMembership.update.mockResolvedValue({
+      id: 'mem-1',
+      status: 'REVOKED',
+    });
 
     await service.update('org-1', 'mem-1', 'admin-1', { status: 'REVOKED' });
     expect(tx.organizationMembership.update).toHaveBeenCalledWith({

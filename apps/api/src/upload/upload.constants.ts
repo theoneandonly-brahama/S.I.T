@@ -78,7 +78,10 @@ export function matchesMimeMagic(buffer: Buffer, mimeType: string): boolean {
   }
 }
 
-export function readImageDimensions(buffer: Buffer, mimeType: string): { width: number; height: number } | null {
+export function readImageDimensions(
+  buffer: Buffer,
+  mimeType: string
+): { width: number; height: number } | null {
   if (mimeType === 'image/png') {
     // PNG IHDR: signature (8) + length (4) + type (4) + width (4) + height (4)
     if (buffer.length < 24) return null;
@@ -88,11 +91,18 @@ export function readImageDimensions(buffer: Buffer, mimeType: string): { width: 
     // JPEG SOF markers: C0,C1,C2 (baseline/progressive etc.) contain dimensions.
     let i = 2; // skip SOI
     while (i + 9 < buffer.length) {
-      if (buffer[i] !== 0xff) { i++; continue; }
+      if (buffer[i] !== 0xff) {
+        i++;
+        continue;
+      }
       const marker = buffer[i + 1];
       const len = buffer.readUInt16BE(i + 2);
       if (len < 2) return null;
-      const isSof = marker >= 0xc0 && marker <= 0xc3 || marker >= 0xc5 && marker <= 0xc7 || marker >= 0xc9 && marker <= 0xcb || marker >= 0xcd && marker <= 0xcf;
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
       if (isSof) {
         if (i + 8 >= buffer.length) return null;
         const height = buffer.readUInt16BE(i + 5);

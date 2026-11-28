@@ -2,9 +2,13 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Role, type OrganizationMembershipRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export type OrgCapability = 'MANAGE_ORG' | 'MANAGE_MEMBERSHIPS' | 'MANAGE_PROGRAMS';
+export type OrgCapability =
+  'MANAGE_ORG' | 'MANAGE_MEMBERSHIPS' | 'MANAGE_PROGRAMS';
 
-const CAPABILITY_ROLES: Record<OrgCapability, readonly OrganizationMembershipRole[]> = {
+const CAPABILITY_ROLES: Record<
+  OrgCapability,
+  readonly OrganizationMembershipRole[]
+> = {
   MANAGE_ORG: ['ORGANIZATION_ADMIN'],
   MANAGE_MEMBERSHIPS: ['ORGANIZATION_ADMIN'],
   MANAGE_PROGRAMS: ['ORGANIZATION_ADMIN', 'ORGANIZATION_MEMBER'],
@@ -21,7 +25,7 @@ export class OrganizationAuthorizationService {
   async assertCan(
     organizationId: string,
     user: { sub: string; role: Role },
-    capability: OrgCapability,
+    capability: OrgCapability
   ): Promise<void> {
     if (this.isPlatformOverride(user.role)) return;
 

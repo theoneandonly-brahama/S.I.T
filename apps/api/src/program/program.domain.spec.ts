@@ -60,7 +60,7 @@ describe('program domain', () => {
         eligibilityCriteria: 'E',
         teachingLanguage: 'English',
         applicationDeadline: '2027-01-01',
-      } as unknown as Parameters<typeof normalizeProgramInput>[0]),
+      } as unknown as Parameters<typeof normalizeProgramInput>[0])
     ).toThrow(ProgramDomainError);
     expect(() =>
       normalizeProgramInput({
@@ -72,16 +72,38 @@ describe('program domain', () => {
         teachingLanguage: 'English',
         applicationDeadline: '2027-01-01',
         translations: [
-          { locale: 'en', title: 'T', description: null, field: 'F', level: 'L', degree: 'D', eligibilityCriteria: 'E' },
-          { locale: 'en', title: 'T2', description: null, field: 'F', level: 'L', degree: 'D', eligibilityCriteria: 'E' },
+          {
+            locale: 'en',
+            title: 'T',
+            description: null,
+            field: 'F',
+            level: 'L',
+            degree: 'D',
+            eligibilityCriteria: 'E',
+          },
+          {
+            locale: 'en',
+            title: 'T2',
+            description: null,
+            field: 'F',
+            level: 'L',
+            degree: 'D',
+            eligibilityCriteria: 'E',
+          },
         ],
-      }),
+      })
     ).toThrow('translations locale en is duplicated.');
   });
 
   it('normalizes patch with current context and auto-upserts default locale', () => {
     const patch = normalizeProgramPatch(
-      { description: null, tuitionFeeAmount: null, tuitionFeeCurrency: null, slug: 'New Slug', teachingLanguage: 'French' },
+      {
+        description: null,
+        tuitionFeeAmount: null,
+        tuitionFeeCurrency: null,
+        slug: 'New Slug',
+        teachingLanguage: 'French',
+      },
       {
         defaultLocale: 'fr',
         title: 'Old',
@@ -90,7 +112,7 @@ describe('program domain', () => {
         level: 'L',
         degree: 'D',
         eligibilityCriteria: 'E',
-      },
+      }
     );
     expect(patch).toMatchObject({
       description: null,
@@ -99,7 +121,10 @@ describe('program domain', () => {
       slug: 'new-slug',
       teachingLanguage: 'French',
     });
-    expect(patch.translations?.find((t) => t.locale === 'fr')).toMatchObject({ title: 'Old', description: null });
+    expect(patch.translations?.find((t) => t.locale === 'fr')).toMatchObject({
+      title: 'Old',
+      description: null,
+    });
   });
 
   it('computes publication readiness and enforces required fields', () => {
@@ -117,7 +142,11 @@ describe('program domain', () => {
     });
     expect(missing.ready).toBe(false);
     expect(missing.errors).toEqual(
-      expect.arrayContaining(['tuitionFeeAmount is required.', 'tuitionFeeCurrency is required.', 'teachingLanguage is required.']),
+      expect.arrayContaining([
+        'tuitionFeeAmount is required.',
+        'tuitionFeeCurrency is required.',
+        'teachingLanguage is required.',
+      ])
     );
 
     expect(() =>
@@ -132,7 +161,7 @@ describe('program domain', () => {
         teachingLanguage: 'English',
         applicationDeadline: new Date('2027-01-01T00:00:00.000Z'),
         eligibilityCriteria: 'E',
-      }),
+      })
     ).not.toThrow();
   });
 });

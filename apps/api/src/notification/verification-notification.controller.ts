@@ -1,9 +1,21 @@
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import type { VerificationNotification } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { VerificationNotificationService } from './verification-notification.service.js';
-import { UnreadCountDto, VerificationNotificationDto } from './dto/verification-notification.dto.js';
+import {
+  UnreadCountDto,
+  VerificationNotificationDto,
+} from './dto/verification-notification.dto.js';
 
 interface RequestUser {
   sub: string;
@@ -34,13 +46,15 @@ export class VerificationNotificationController {
   @Patch(':id/read')
   async markRead(
     @CurrentUser() user: RequestUser,
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string
   ): Promise<VerificationNotificationDto> {
     return this.toDto(await this.notifications.markRead(user.sub, id));
   }
 
   @Post('read-all')
-  async markAllRead(@CurrentUser() user: RequestUser): Promise<{ updated: number }> {
+  async markAllRead(
+    @CurrentUser() user: RequestUser
+  ): Promise<{ updated: number }> {
     return this.notifications.markAllRead(user.sub);
   }
 

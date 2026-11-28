@@ -9,7 +9,13 @@ const tx = {
 };
 
 const prisma = {
-  verificationNotification: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  verificationNotification: {
+    findMany: vi.fn(),
+    count: vi.fn(),
+    findFirst: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+  },
 } as unknown as PrismaService;
 
 const mail = {
@@ -92,12 +98,20 @@ describe('VerificationNotificationService', () => {
   it('counts unread notifications for the account', async () => {
     prisma.verificationNotification.count.mockResolvedValue(2);
     await expect(service.unreadCount('student-id')).resolves.toBe(2);
-    expect(prisma.verificationNotification.count).toHaveBeenCalledWith({ where: { accountId: 'student-id', readAt: null } });
+    expect(prisma.verificationNotification.count).toHaveBeenCalledWith({
+      where: { accountId: 'student-id', readAt: null },
+    });
   });
 
   it('marks one owned notification read', async () => {
-    prisma.verificationNotification.findFirst.mockResolvedValue({ id: 'n1', readAt: null });
-    prisma.verificationNotification.update.mockResolvedValue({ id: 'n1', readAt: new Date() });
+    prisma.verificationNotification.findFirst.mockResolvedValue({
+      id: 'n1',
+      readAt: null,
+    });
+    prisma.verificationNotification.update.mockResolvedValue({
+      id: 'n1',
+      readAt: new Date(),
+    });
     const res = await service.markRead('student-id', 'n1');
     expect(res.id).toBe('n1');
     expect(prisma.verificationNotification.update).toHaveBeenCalled();
@@ -105,6 +119,8 @@ describe('VerificationNotificationService', () => {
 
   it('marks all unread notifications read', async () => {
     prisma.verificationNotification.updateMany.mockResolvedValue({ count: 3 });
-    await expect(service.markAllRead('student-id')).resolves.toEqual({ updated: 3 });
+    await expect(service.markAllRead('student-id')).resolves.toEqual({
+      updated: 3,
+    });
   });
 });

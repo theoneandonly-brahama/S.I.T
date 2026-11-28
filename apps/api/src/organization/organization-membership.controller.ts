@@ -31,33 +31,36 @@ interface RequestUser {
 export class OrganizationMembershipController {
   constructor(
     private readonly memberships: OrganizationMembershipService,
-    private readonly orgAuth: OrganizationAuthorizationService,
+    private readonly orgAuth: OrganizationAuthorizationService
   ) {}
 
   @Post()
   async assign(
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Body() dto: AssignOrganizationMembershipDto,
+    @Body() dto: AssignOrganizationMembershipDto
   ): Promise<OrganizationMembershipResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_MEMBERSHIPS');
-    return this.toResponse(await this.memberships.assign(organizationId, user.sub, dto));
+    return this.toResponse(
+      await this.memberships.assign(organizationId, user.sub, dto)
+    );
   }
 
   @Get()
   async list(
     @CurrentUser() user: RequestUser,
-    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string
   ): Promise<OrganizationMembershipResponseDto[]> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_MEMBERSHIPS');
-    const memberships = await this.memberships.listByOrganization(organizationId);
+    const memberships =
+      await this.memberships.listByOrganization(organizationId);
     return memberships.map((membership) => this.toResponse(membership));
   }
 
   @Get('eligible-accounts')
   async listEligibleAccounts(
     @CurrentUser() user: RequestUser,
-    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string
   ): Promise<EligibleOrganizationMemberAccountDto[]> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_MEMBERSHIPS');
     return this.memberships.listEligibleAccounts(organizationId);
@@ -68,13 +71,17 @@ export class OrganizationMembershipController {
     @CurrentUser() user: RequestUser,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
-    @Body() dto: UpdateOrganizationMembershipDto,
+    @Body() dto: UpdateOrganizationMembershipDto
   ): Promise<OrganizationMembershipResponseDto> {
     await this.orgAuth.assertCan(organizationId, user, 'MANAGE_MEMBERSHIPS');
-    return this.toResponse(await this.memberships.update(organizationId, membershipId, user.sub, dto));
+    return this.toResponse(
+      await this.memberships.update(organizationId, membershipId, user.sub, dto)
+    );
   }
 
-  private toResponse(membership: OrganizationMembership): OrganizationMembershipResponseDto {
+  private toResponse(
+    membership: OrganizationMembership
+  ): OrganizationMembershipResponseDto {
     return {
       id: membership.id,
       organizationId: membership.organizationId,
