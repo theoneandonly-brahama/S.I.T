@@ -1,5 +1,5 @@
 // Layer 2 integration test for the upload pipeline against a real
-// PostgreSQL container and a real MinIO (S3-compatible) container.
+// PostgreSQL container and a real LocalStack S3 container.
 // Verifies the HTTP surface: multipart intake, MIME allowlist rejection,
 // signed access, ownership enforcement and deletion (object + database).
 
@@ -22,7 +22,7 @@ import { PROFILE_PHOTO_MAX_SIZE } from './upload.constants.js';
 describe('Upload endpoints (integration, real PostgreSQL + S3)', () => {
   let app: INestApplication;
   let server: ReturnType<INestApplication['getHttpServer']>;
-  let minio: StartedTestContainer | null = null;
+  let s3Container: StartedTestContainer | null = null;
   const savedS3Env: Record<string, string | undefined> = {};
 
   const unique = Date.now().toString(36);
@@ -74,28 +74,26 @@ describe('Upload endpoints (integration, real PostgreSQL + S3)', () => {
     ] as const;
     for (const key of s3Keys) savedS3Env[key] = process.env[key];
 
-    minio = await new GenericContainer('minio/minio:latest')
-      .withExposedPorts(9000)
-      .withEnvironment({
-        MINIO_ROOT_USER: 'minioadmin',
-        MINIO_ROOT_PASSWORD: 'minioadmin',
-      })
-      .withCommand(['server', '/data'])
-      .withWaitStrategy(Wait.forHttp('/minio/health/ready', 9000))
+    s3Container = await new GenericContainer(
+      'localstack/localstack:4.4.0@sha256:b52c16663c70b7234f217cb993a339b46686e30a1a5d9279cb5feeb2202f837c'
+    )
+      .withExposedPorts(4566)
+      .withEnvironment({ SERVICES: 's3' })
+      .withWaitStrategy(Wait.forHttp('/_localstack/health', 4566))
       .start();
 
-    const endpoint = `http://${minio.getHost()}:${minio.getMappedPort(9000)}`;
+    const endpoint = `http://${s3Container.getHost()}:${s3Container.getMappedPort(4566)}`;
     process.env.S3_ENDPOINT = endpoint;
     process.env.S3_PUBLIC_ENDPOINT = endpoint;
     process.env.S3_BUCKET = 'sit-uploads-test';
     process.env.S3_REGION = 'us-east-1';
-    process.env.S3_ACCESS_KEY = 'minioadmin';
-    process.env.S3_SECRET_KEY = 'minioadmin';
+    process.env.S3_ACCESS_KEY = 'test';
+    process.env.S3_SECRET_KEY = 'test';
 
     const s3 = new S3Client({
       endpoint,
       region: 'us-east-1',
-      credentials: { accessKeyId: 'minioadmin', secretAccessKey: 'minioadmin' },
+      credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
       forcePathStyle: true,
     });
     await s3.send(new CreateBucketCommand({ Bucket: 'sit-uploads-test' }));
@@ -126,7 +124,7 @@ describe('Upload endpoints (integration, real PostgreSQL + S3)', () => {
       }
     }
     if (app) await app.close();
-    if (minio) await minio.stop();
+    if (s3Container) await s3Container.stop();
 
     for (const [key, value] of Object.entries(savedS3Env)) {
       if (value === undefined) delete process.env[key];
