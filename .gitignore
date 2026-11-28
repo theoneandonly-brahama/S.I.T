@@ -97,5 +97,4 @@ junit.xml
 # Local dev seed script and media (personal testing, not project artifact)
 scripts/
 
-# Release-2 migration in development (not required for Release 1 pipelines)
-apps/api/prisma/migrations/20261113173000_upload_checksum/
+
