@@ -284,6 +284,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build workspace packages for web E2E
+        run: pnpm --filter @sit/contract build
+
       - name: Start Postgres and API (Compose)
         id: compose
         run: |

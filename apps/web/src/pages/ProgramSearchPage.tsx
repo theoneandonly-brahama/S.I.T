@@ -155,7 +155,7 @@ export default function ProgramSearchPage() {
               </p>
             </div>
           </div>
-          <div className="mt-4 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+          <div className="mt-4 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory" tabIndex={0} role="region" aria-label={t('search.recommendedTitle')}>
             {recs.map((r) => {
               const p = r.program;
               const title = entityText(

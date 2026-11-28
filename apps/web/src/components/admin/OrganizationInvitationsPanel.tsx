@@ -162,7 +162,7 @@ export default function OrganizationInvitationsPanel({
           Loading invitations...
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Invitations">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-ink-200/70 text-ink-500 dark:border-white/10 dark:text-ink-300">
               <tr>

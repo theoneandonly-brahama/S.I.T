@@ -17,7 +17,12 @@ export default function SurfaceTable({
   empty = false,
 }: SurfaceTableProps) {
   return (
-    <div className="hidden overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-sm dark:border-white/10 dark:bg-ink-900 sm:block">
+    <div
+      className="hidden overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-sm dark:border-white/10 dark:bg-ink-900 sm:block"
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+    >
       <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}
