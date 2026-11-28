@@ -42,12 +42,14 @@ export default function SocialLinks({ links }: SocialLinksProps) {
   const seen = new Set<SocialPlatform>();
 
   for (const raw of links) {
-    const platform = socialPlatformForUrl(raw);
+    const trimmed = raw.trim();
+    const platform = socialPlatformForUrl(trimmed);
     // One icon per platform: twitter.com and x.com both map to X, and
     // duplicate profile entries should not render duplicate icons.
-    if (platform && !seen.has(platform)) {
+    // Explicit http(s) guard is defense-in-depth and satisfies static analysis.
+    if (platform && !seen.has(platform) && /^https?:\/\//i.test(trimmed)) {
       seen.add(platform);
-      items.push({ url: raw.trim(), platform });
+      items.push({ url: trimmed, platform });
     }
   }
 

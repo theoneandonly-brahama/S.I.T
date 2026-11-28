@@ -101,8 +101,9 @@ export function normalizeSlug(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-{2,}/g, '-');
+    .replace(/-+/g, '-')
+    .replace(/^-/, '')
+    .replace(/-$/, '');
 }
 
 function normalizeRequiredText(value: string | undefined, maxLength: number, field: string): string {
