@@ -23,7 +23,7 @@ const row = {
   publishedAt: new Date(),
   createdAt: new Date(),
   updatedAt: new Date(),
-} as any;
+} as never;
 const mockService = {
   listPublished: vi.fn(),
   findPublishedById: vi.fn(),
@@ -34,11 +34,11 @@ describe('PublicScholarshipController', () => {
   let ctrl: PublicScholarshipController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new PublicScholarshipController(mockService as any);
+    ctrl = new PublicScholarshipController(mockService as never);
   });
   it('list', async () => {
     mockService.listPublished.mockResolvedValue({ data: [row], total: 1 });
-    const r = await ctrl.list({} as any);
+    const r = await ctrl.list({} as never);
     expect(r.data[0].organizationSlug).toBe('org');
     expect(r.data[0].isOpen).toBe(true);
   });

@@ -6,7 +6,7 @@ const mockPrisma = {
   program: { findMany: vi.fn() },
 };
 
-const prog = (id: string, deadline: string, fee: any = null) => ({
+const prog = (id: string, deadline: string, fee: unknown = null) => ({
   id,
   organizationId: 'o1',
   title: 'T',
@@ -31,7 +31,7 @@ describe('RecommendationService', () => {
   let service: RecommendationService;
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new RecommendationService(mockPrisma as any);
+    service = new RecommendationService(mockPrisma as never);
   });
 
   it('returns scored recommendations', async () => {

@@ -8,18 +8,18 @@ const mockService = {
   getSignedAccess: vi.fn(),
   deleteUpload: vi.fn(),
 };
-const user = { sub: 'u1', email: 'a@b.com' } as any;
+const user = { sub: 'u1', email: 'a@b.com' } as never;
 
 describe('UploadController', () => {
   let ctrl: UploadController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new UploadController(mockService as any);
+    ctrl = new UploadController(mockService as never);
   });
 
   it('upload throws when no file', async () => {
     await expect(
-      ctrl.upload(user, undefined as any, {} as any)
+      ctrl.upload(user, undefined as never, {} as never)
     ).rejects.toThrow(BadRequestException);
   });
   it('upload delegates', async () => {
@@ -31,8 +31,8 @@ describe('UploadController', () => {
         mimetype: 'image/png',
         size: 1,
         buffer: Buffer.from('x'),
-      } as any,
-      { purpose: 'GENERAL' } as any
+      } as never,
+      { purpose: 'GENERAL' } as never
     );
     expect(r.id).toBe('1');
   });
@@ -43,7 +43,7 @@ describe('UploadController', () => {
   });
   it('getSignedAccess delegates', async () => {
     mockService.getSignedAccess.mockResolvedValue({ url: 'u' });
-    await ctrl.getSignedAccess(user, 'k', {} as any);
+    await ctrl.getSignedAccess(user, 'k', {} as never);
     expect(mockService.getSignedAccess).toHaveBeenCalledWith('u1', 'k');
   });
   it('delete delegates', async () => {

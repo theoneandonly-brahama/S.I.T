@@ -20,7 +20,7 @@ const row = {
   publishedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
-} as any;
+} as never;
 const mockService = {
   create: vi.fn(),
   listByOrganization: vi.fn(),
@@ -34,24 +34,24 @@ const user = {
   sub: 'u1',
   email: 'a@b.com',
   role: 'UNIVERSITY_EMPLOYEE',
-} as any;
+} as never;
 
 describe('AlternanceOfferController', () => {
   let ctrl: AlternanceOfferController;
   beforeEach(() => {
     vi.clearAllMocks();
     ctrl = new AlternanceOfferController(
-      mockService as any,
-      mockOrgAuth as any
+      mockService as never,
+      mockOrgAuth as never
     );
   });
   it('create', async () => {
     mockService.create.mockResolvedValue(row);
-    expect((await ctrl.create(user, 'o1', {} as any)).id).toBe('a1');
+    expect((await ctrl.create(user, 'o1', {} as never)).id).toBe('a1');
   });
   it('list', async () => {
     mockService.listByOrganization.mockResolvedValue({ data: [row], total: 1 });
-    expect((await ctrl.list(user, 'o1', {} as any)).total).toBe(1);
+    expect((await ctrl.list(user, 'o1', {} as never)).total).toBe(1);
   });
   it('findById', async () => {
     mockService.findById.mockResolvedValue(row);
@@ -65,7 +65,7 @@ describe('AlternanceOfferController', () => {
   });
   it('update', async () => {
     mockService.update.mockResolvedValue(row);
-    expect((await ctrl.update(user, 'o1', 'a1', {} as any)).id).toBe('a1');
+    expect((await ctrl.update(user, 'o1', 'a1', {} as never)).id).toBe('a1');
   });
   it('publish', async () => {
     mockService.publish.mockResolvedValue(row);

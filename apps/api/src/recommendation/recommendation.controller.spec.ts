@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RecommendationController } from './recommendation.controller.js';
 
 const mockService = { recommendPrograms: vi.fn() };
-const user = { sub: 'u1', email: 'a@b.com', role: 'STUDENT' } as any;
+const user = { sub: 'u1', email: 'a@b.com', role: 'STUDENT' } as never;
 
 describe('RecommendationController', () => {
   let ctrl: RecommendationController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new RecommendationController(mockService as any);
+    ctrl = new RecommendationController(mockService as never);
   });
   it('maps recommendations', async () => {
     mockService.recommendPrograms.mockResolvedValue({
@@ -51,7 +51,7 @@ describe('RecommendationController', () => {
         },
       ],
     });
-    const r = await ctrl.recommendPrograms(user, {} as any);
+    const r = await ctrl.recommendPrograms(user, {} as never);
     expect(r.data[0].program.organizationSlug).toBe('org');
     expect(r.data[0].program.tuitionFeeAmount).toBe('100');
     expect(r.data[0].program.isOpen).toBe(true);
@@ -87,7 +87,7 @@ describe('RecommendationController', () => {
         },
       ],
     });
-    const r = await ctrl.recommendPrograms(user, { limit: 5 } as any);
+    const r = await ctrl.recommendPrograms(user, { limit: 5 } as never);
     expect(r.data[0].program.tuitionFeeAmount).toBeNull();
     expect(r.data[0].program.isOpen).toBe(false);
   });

@@ -20,7 +20,7 @@ const row = {
   publishedAt: new Date(),
   createdAt: new Date(),
   updatedAt: new Date(),
-} as any;
+} as never;
 const mockService = {
   listPublished: vi.fn(),
   findPublishedById: vi.fn(),
@@ -31,11 +31,11 @@ describe('PublicAlternanceOfferController', () => {
   let ctrl: PublicAlternanceOfferController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new PublicAlternanceOfferController(mockService as any);
+    ctrl = new PublicAlternanceOfferController(mockService as never);
   });
   it('list', async () => {
     mockService.listPublished.mockResolvedValue({ data: [row], total: 1 });
-    const r = await ctrl.list({} as any);
+    const r = await ctrl.list({} as never);
     expect(r.data[0].isOpen).toBe(true);
   });
   it('findById', async () => {

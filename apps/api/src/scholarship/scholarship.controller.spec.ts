@@ -23,7 +23,7 @@ const row = {
   publishedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
-} as any;
+} as never;
 const mockService = {
   create: vi.fn(),
   list: vi.fn(),
@@ -32,22 +32,22 @@ const mockService = {
   publish: vi.fn(),
   archive: vi.fn(),
 };
-const user = { sub: 'u1', email: 'a@b.com', role: 'PLATFORM_STAFF' } as any;
+const user = { sub: 'u1', email: 'a@b.com', role: 'PLATFORM_STAFF' } as never;
 
 describe('ScholarshipController', () => {
   let ctrl: ScholarshipController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new ScholarshipController(mockService as any);
+    ctrl = new ScholarshipController(mockService as never);
   });
   it('create', async () => {
     mockService.create.mockResolvedValue(row);
-    const r = await ctrl.create(user, {} as any);
+    const r = await ctrl.create(user, {} as never);
     expect(r.id).toBe('s1');
   });
   it('list defaults', async () => {
     mockService.list.mockResolvedValue({ data: [row], total: 1 });
-    const r = await ctrl.list({} as any);
+    const r = await ctrl.list({} as never);
     expect(r.limit).toBe(20);
   });
   it('findById', async () => {
@@ -61,7 +61,7 @@ describe('ScholarshipController', () => {
   });
   it('update', async () => {
     mockService.update.mockResolvedValue(row);
-    const r = await ctrl.update(user, 's1', {} as any);
+    const r = await ctrl.update(user, 's1', {} as never);
     expect(r.id).toBe('s1');
   });
   it('publish', async () => {

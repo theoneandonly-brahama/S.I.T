@@ -16,7 +16,7 @@ describe('SessionService', () => {
   let service: SessionService;
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new SessionService(mockPrisma as any);
+    service = new SessionService(mockPrisma as never);
   });
 
   it('create', async () => {

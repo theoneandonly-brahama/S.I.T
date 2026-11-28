@@ -9,7 +9,7 @@ const mockService = {
   remove: vi.fn(),
 };
 
-const user = { sub: 'u1', email: 'a@b.com', role: 'STUDENT' } as any;
+const user = { sub: 'u1', email: 'a@b.com', role: 'STUDENT' } as never;
 const fav = {
   id: 'f1',
   accountId: 'u1',
@@ -18,13 +18,17 @@ const fav = {
   createdAt: new Date(),
   updatedAt: new Date(),
   deletedAt: null,
-} as any;
+} as never;
 
 describe('FavoriteController', () => {
   let ctrl: FavoriteController;
   beforeEach(() => {
     vi.clearAllMocks();
-    ctrl = new FavoriteController(mockService as any);
+    ctrl = new FavoriteController(
+      mockService as unknown as ConstructorParameters<
+        typeof FavoriteController
+      >[0]
+    );
   });
 
   it('add', async () => {
@@ -32,17 +36,17 @@ describe('FavoriteController', () => {
     const r = await ctrl.add(user, {
       targetType: 'PROGRAM',
       targetId: 'p1',
-    } as any);
+    } as never);
     expect(r.id).toBe('f1');
   });
   it('list defaults', async () => {
     mockService.list.mockResolvedValue({ data: [fav], total: 1 });
-    const r = await ctrl.list(user, {} as any);
+    const r = await ctrl.list(user as never, {} as never);
     expect(r.limit).toBe(20);
   });
   it('list with query', async () => {
     mockService.list.mockResolvedValue({ data: [fav], total: 1 });
-    const r = await ctrl.list(user, { limit: 5, offset: 2 } as any);
+    const r = await ctrl.list(user as never, { limit: 5, offset: 2 } as never);
     expect(r.limit).toBe(5);
     expect(r.offset).toBe(2);
   });
@@ -56,12 +60,12 @@ describe('FavoriteController', () => {
   });
   it('resolve', async () => {
     mockService.resolve.mockResolvedValue({ data: [] });
-    await ctrl.resolve(user, { ids: ['f1'] } as any);
+    await ctrl.resolve(user as never, { ids: ['f1'] } as never);
     expect(mockService.resolve).toHaveBeenCalledWith('u1', ['f1']);
   });
   it('resolve defaults ids', async () => {
     mockService.resolve.mockResolvedValue({ data: [] });
-    await ctrl.resolve(user, {} as any);
+    await ctrl.resolve(user as never, {} as never);
     expect(mockService.resolve).toHaveBeenCalledWith('u1', []);
   });
   it('remove', async () => {
