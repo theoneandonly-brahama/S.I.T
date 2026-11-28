@@ -74,9 +74,7 @@ describe('Upload endpoints (integration, real PostgreSQL + S3)', () => {
     ] as const;
     for (const key of s3Keys) savedS3Env[key] = process.env[key];
 
-    minio = await new GenericContainer(
-      'minio/minio:RELEASE.2024-12-18T13-15-44Z'
-    )
+    minio = await new GenericContainer('minio/minio:latest')
       .withExposedPorts(9000)
       .withEnvironment({
         MINIO_ROOT_USER: 'minioadmin',
